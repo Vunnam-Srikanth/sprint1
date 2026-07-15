@@ -1,0 +1,103 @@
+<section class="page" aria-labelledby="ph-title">
+  <header class="page__header">
+    <h1 id="ph-title" class="page__title">Payment History</h1>
+    <p class="page__subtitle">Browse transactions, filter by date and export your history.</p>
+    <p class="page__user" *ngIf="currentUser">Signed in as {{ currentUser.username }}</p>
+    <button type="button" class="btn btn--ghost" (click)="reload()" [disabled]="isLoading">Refresh</button>
+  </header>
+
+  <div role="status" aria-live="polite" class="sr-only">
+    {{ isLoading ? 'Loading transactions' : '' }}
+  </div>
+
+  <div *ngIf="errorMessage" class="alert alert--error" role="alert">{{ errorMessage }}</div>
+  <div *ngIf="successMessage" class="alert alert--success" role="status">{{ successMessage }}</div>
+
+  <form class="filters" [formGroup]="filterForm" aria-label="Transaction filters">
+    <div class="field">
+      <label for="ph-from">From</label>
+      <input id="ph-from" type="date" formControlName="fromDate" />
+    </div>
+    <div class="field">
+      <label for="ph-to">To</label>
+      <input id="ph-to" type="date" formControlName="toDate" />
+    </div>
+    <div class="field">
+      <label for="ph-status">Status</label>
+      <select id="ph-status" formControlName="status">
+        <option value="ALL">All statuses</option>
+        <option *ngFor="let opt of statusOptions" [value]="opt.value">{{ opt.label }}</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="ph-category">Category</label>
+      <select id="ph-category" formControlName="category">
+        <option value="ALL">All categories</option>
+        <option *ngFor="let opt of categoryOptions" [value]="opt.value">{{ opt.label }}</option>
+      </select>
+    </div>
+    <div class="field field--grow">
+      <label for="ph-search">Search</label>
+      <input id="ph-search" type="search" formControlName="search" placeholder="Name or payee" />
+    </div>
+    <button type="button" class="btn btn--link" (click)="clearFilters()">Clear</button>
+    <button type="button" class="btn" (click)="exportCsv()" [disabled]="isExporting || !filtered.length">
+      {{ isExporting ? 'Exporting…' : 'Export CSV' }}
+    </button>
+  </form>
+
+  <div *ngIf="isLoading" class="state state--loading" aria-hidden="true">
+    <span class="spinner"></span> Loading transactions&hellip;
+  </div>
+
+  <p *ngIf="!isLoading && !filtered.length" class="state state--empty">No transactions found.</p>
+
+  <table class="table" *ngIf="!isLoading && filtered.length" aria-label="Transaction history">
+    <caption class="sr-only">Transaction history, {{ filtered.length }} results</caption>
+    <thead>
+      <tr>
+        <th scope="col">Name</th>
+        <th scope="col">Payee</th>
+        <th scope="col">Category</th>
+        <th scope="col" class="num">Amount</th>
+        <th scope="col">Due date</th>
+        <th scope="col">Status</th>
+        <th scope="col"><span class="sr-only">Detail</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let bill of filtered; trackBy: trackById" (click)="viewDetail(bill)"
+        class="row--clickable" [attr.aria-label]="'View details for ' + bill.name">
+        <td>{{ bill.name }}</td>
+        <td>{{ bill.payee }}</td>
+        <td>{{ bill.category }}</td>
+        <td class="num">{{ formatAmount(bill.amount) }}</td>
+        <td>{{ formatDate(bill.dueDate) }}</td>
+        <td><span [class]="statusClass(bill.status)">{{ bill.status }}</span></td>
+        <td><button type="button" class="btn btn--small" (click)="viewDetail(bill); $event.stopPropagation()"
+          [attr.aria-label]="'View details for ' + bill.name">View</button></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div *ngIf="selected" class="modal" role="dialog" aria-modal="true" aria-labelledby="ph-detail-title">
+    <div class="modal__backdrop" (click)="closeDetail()"></div>
+    <div class="modal__panel">
+      <h2 id="ph-detail-title" class="modal__title">{{ selected.name }}</h2>
+      <dl class="detail">
+        <dt>Payee</dt><dd>{{ selected.payee }}</dd>
+        <dt>Category</dt><dd>{{ selected.category }}</dd>
+        <dt>Amount</dt><dd>{{ formatAmount(selected.amount) }}</dd>
+        <dt>Due date</dt><dd>{{ formatDate(selected.dueDate) }}</dd>
+        <dt>Status</dt><dd><span [class]="statusClass(selected.status)">{{ selected.status }}</span></dd>
+        <dt>Account</dt><dd>{{ selected.accountNumber || '—' }}</dd>
+        <dt>Created</dt><dd>{{ formatDateTime(selected.createdAt) }}</dd>
+        <dt>Updated</dt><dd>{{ formatDateTime(selected.updatedAt) }}</dd>
+        <dt>Notes</dt><dd>{{ selected.notes || '—' }}</dd>
+      </dl>
+      <div class="modal__footer">
+        <button type="button" class="btn" (click)="closeDetail()">Close</button>
+      </div>
+    </div>
+  </div>
+</section>

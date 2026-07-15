@@ -1,0 +1,96 @@
+<div class="signup-shell">
+  <div class="signup-card">
+    <div class="brand-panel">
+      <img src="assets/paypilot.png" alt="PayPilot" class="brand-image" onerror="this.style.display='none'">
+      <h1>PayPilot</h1>
+      <p>Enterprise-grade financial operations platform</p>
+      <ul class="feature-list">
+        <li>Secure bill management</li>
+        <li>Automated payment reminders</li>
+        <li>Real-time transaction tracking</li>
+      </ul>
+    </div>
+
+    <div class="form-panel">
+      <h2>Create Account</h2>
+      <p class="subtitle">Join PayPilot and take control of your enterprise finances.</p>
+
+      <div class="alert error" *ngIf="errorMessage" role="alert">{{ errorMessage }}</div>
+      <div class="alert success" *ngIf="successMessage" role="status">{{ successMessage }}</div>
+
+      <form [formGroup]="signupForm" (ngSubmit)="onSubmit()" novalidate>
+
+        <div class="form-group">
+          <label for="fullName">Full Name</label>
+          <input id="fullName" type="text" formControlName="fullName" placeholder="Enter your full name" autocomplete="name">
+          <small class="error" *ngIf="f['fullName'].invalid && f['fullName'].touched">Full name is required (min 2 characters).</small>
+        </div>
+
+        <div class="form-group">
+          <label for="username">Username</label>
+          <input id="username" type="text" formControlName="username" placeholder="Choose a username" autocomplete="username">
+          <small class="error" *ngIf="f['username'].invalid && f['username'].touched">Username must be at least 4 characters.</small>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="signupEmail">Email</label>
+            <input id="signupEmail" type="email" formControlName="email" placeholder="you@company.com" autocomplete="email">
+            <small class="error" *ngIf="f['email'].invalid && f['email'].touched">Enter a valid email address.</small>
+          </div>
+
+          <div class="form-group">
+            <label for="mobile">Mobile Number</label>
+            <input id="mobile" type="tel" formControlName="mobile" placeholder="10-digit mobile number" autocomplete="tel">
+            <small class="error" *ngIf="f['mobile'].invalid && f['mobile'].touched">Enter a valid 10-digit mobile number starting with 6-9.</small>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="address">Address</label>
+          <input id="address" type="text" formControlName="address" placeholder="Enter your address" autocomplete="street-address">
+          <small class="error" *ngIf="f['address'].invalid && f['address'].touched">Address is required.</small>
+        </div>
+
+        <h3 class="section-title">Security</h3>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="signupPassword">Password</label>
+            <input id="signupPassword" type="password" formControlName="password" placeholder="Create a password" autocomplete="new-password">
+            <small class="error" *ngIf="f['password'].invalid && f['password'].touched">Password must be at least 6 characters.</small>
+          </div>
+
+          <div class="form-group">
+            <label for="confirmPassword">Confirm Password</label>
+            <input id="confirmPassword" type="password" formControlName="confirmPassword" placeholder="Re-enter password" autocomplete="new-password">
+            <small class="error" *ngIf="(f['confirmPassword'].invalid && f['confirmPassword'].touched) || (passwordMismatch && f['confirmPassword'].touched)">
+              Passwords do not match.
+            </small>
+          </div>
+        </div>
+
+        <div class="recaptcha-group">
+          <div id="signup-recaptcha-container" class="recaptcha-container"></div>
+        </div>
+
+        <div class="terms-group">
+          <label class="terms-checkbox">
+            <input type="checkbox" (change)="onTermsChange($event)" [checked]="termsAccepted">
+            <span class="checkmark"></span>
+            <span>I agree to the <a href="#" class="link-inline">Terms of Service</a> and <a href="#" class="link-inline">Privacy Policy</a></span>
+          </label>
+        </div>
+
+        <button type="submit" class="btn btn-primary" [disabled]="!isFormValid || isSubmitting">
+          {{ isSubmitting ? 'Creating Account...' : 'Sign Up' }}
+        </button>
+
+        <div class="footer-link">
+          Already have an account?
+          <button type="button" class="btn btn-link-inline" (click)="goToLogin()">Sign In</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

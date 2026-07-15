@@ -1,0 +1,183 @@
+﻿<main class="page" aria-labelledby="add-bill-heading">
+  <div class="container">
+    <header class="page-header">
+      <div>
+        <h1 id="add-bill-heading">Add Bill</h1>
+        <p>Create a new payment obligation to track.</p>
+      </div>
+      <a routerLink="/dashboard" class="btn btn-ghost">Back to Dashboard</a>
+    </header>
+
+    <div class="alert alert-error" role="alert" *ngIf="errorMessage">
+      <span class="alert-icon" aria-hidden="true">&#x26A0;</span>
+      {{ errorMessage }}
+    </div>
+
+    <div class="alert alert-success" role="status" *ngIf="successMessage">
+      <span class="alert-icon" aria-hidden="true">&#x2713;</span>
+      {{ successMessage }}
+    </div>
+
+    <section class="card" aria-labelledby="add-bill-heading">
+      <form
+        [formGroup]="billForm"
+        (ngSubmit)="submit()"
+        novalidate
+        aria-describedby="form-error"
+      >
+        <div class="grid">
+          <div class="form-group" [class.invalid]="f.name.touched && f.name.invalid">
+            <label for="bill-name">Bill Name <span class="required" aria-hidden="true">*</span></label>
+            <input
+              id="bill-name"
+              type="text"
+              formControlName="name"
+              placeholder="e.g. Electricity - March"
+              aria-required="true"
+              [attr.aria-invalid]="f.name.touched && f.name.invalid ? true : null"
+              [attr.aria-describedby]="f.name.touched && f.name.invalid ? 'name-error' : null"
+            />
+            <small class="field-error" id="name-error" *ngIf="f.name.touched && f.name.invalid" role="alert">
+              <span *ngIf="f.name.errors && f.name.errors.required">Bill name is required.</span>
+              <span *ngIf="f.name.errors && f.name.errors.minlength">Minimum 2 characters required.</span>
+              <span *ngIf="f.name.errors && f.name.errors.maxlength">Maximum 120 characters allowed.</span>
+            </small>
+          </div>
+
+          <div class="form-group" [class.invalid]="f.payee.touched && f.payee.invalid">
+            <label for="bill-payee">Payee <span class="required" aria-hidden="true">*</span></label>
+            <input
+              id="bill-payee"
+              type="text"
+              formControlName="payee"
+              placeholder="e.g. State Power Co."
+              aria-required="true"
+              [attr.aria-invalid]="f.payee.touched && f.payee.invalid ? true : null"
+              [attr.aria-describedby]="f.payee.touched && f.payee.invalid ? 'payee-error' : null"
+            />
+            <small class="field-error" id="payee-error" *ngIf="f.payee.touched && f.payee.invalid" role="alert">
+              <span *ngIf="f.payee.errors && f.payee.errors.required">Payee is required.</span>
+              <span *ngIf="f.payee.errors && f.payee.errors.maxlength">Maximum 120 characters allowed.</span>
+            </small>
+          </div>
+
+          <div class="form-group" [class.invalid]="f.category.touched && f.category.invalid">
+            <label for="bill-category">Category <span class="required" aria-hidden="true">*</span></label>
+            <select
+              id="bill-category"
+              formControlName="category"
+              aria-required="true"
+              [attr.aria-invalid]="f.category.touched && f.category.invalid ? true : null"
+            >
+              <option *ngFor="let opt of categoryOptions; trackBy: trackByOptionValue" [value]="opt.value">
+                {{ opt.label }}
+              </option>
+            </select>
+            <small class="field-error" *ngIf="f.category.touched && f.category.invalid" role="alert">
+              Please select a category.
+            </small>
+          </div>
+
+          <div class="form-group" [class.invalid]="f.amount.touched && f.amount.invalid">
+            <label for="bill-amount">Amount (INR) <span class="required" aria-hidden="true">*</span></label>
+            <input
+              id="bill-amount"
+              type="number"
+              step="0.01"
+              min="0"
+              formControlName="amount"
+              placeholder="0.00"
+              aria-required="true"
+              [attr.aria-invalid]="f.amount.touched && f.amount.invalid ? true : null"
+              [attr.aria-describedby]="f.amount.touched && f.amount.invalid ? 'amount-error' : null"
+            />
+            <small class="field-error" id="amount-error" *ngIf="f.amount.touched && f.amount.invalid" role="alert">
+              <span *ngIf="f.amount.errors && f.amount.errors.required">Amount is required.</span>
+              <span *ngIf="f.amount.errors && f.amount.errors.min">Amount must be greater than 0.</span>
+              <span *ngIf="f.amount.errors && f.amount.errors.max">Amount exceeds the maximum allowed value.</span>
+            </small>
+          </div>
+
+          <div class="form-group" [class.invalid]="f.dueDate.touched && f.dueDate.invalid">
+            <label for="bill-due-date">Due Date <span class="required" aria-hidden="true">*</span></label>
+            <input
+              id="bill-due-date"
+              type="date"
+              formControlName="dueDate"
+              aria-required="true"
+              [attr.aria-invalid]="f.dueDate.touched && f.dueDate.invalid ? true : null"
+              [attr.aria-describedby]="f.dueDate.touched && f.dueDate.invalid ? 'due-date-error' : null"
+            />
+            <small class="field-error" id="due-date-error" *ngIf="f.dueDate.touched && f.dueDate.invalid" role="alert">
+              Due date is required.
+            </small>
+          </div>
+
+          <div class="form-group" [class.invalid]="f.status.touched && f.status.invalid">
+            <label for="bill-status">Status <span class="required" aria-hidden="true">*</span></label>
+            <select
+              id="bill-status"
+              formControlName="status"
+              aria-required="true"
+              [attr.aria-invalid]="f.status.touched && f.status.invalid ? true : null"
+            >
+              <option *ngFor="let opt of statusOptions; trackBy: trackByOptionValue" [value]="opt.value">
+                {{ opt.label }}
+              </option>
+            </select>
+            <small class="field-error" *ngIf="f.status.touched && f.status.invalid" role="alert">
+              Please select a status.
+            </small>
+          </div>
+
+          <div class="form-group" [class.invalid]="f.accountNumber.touched && f.accountNumber.invalid">
+            <label for="bill-account">Account Number <span class="optional">(optional)</span></label>
+            <input
+              id="bill-account"
+              type="text"
+              formControlName="accountNumber"
+              placeholder="Reference / account no."
+            />
+            <small class="field-error" *ngIf="f.accountNumber.touched && f.accountNumber.invalid" role="alert">
+              <span *ngIf="f.accountNumber.errors && f.accountNumber.errors.maxlength">Maximum 30 characters allowed.</span>
+            </small>
+          </div>
+
+          <div class="form-group full" [class.invalid]="f.notes.touched && f.notes.invalid">
+            <label for="bill-notes">Notes <span class="optional">(optional)</span></label>
+            <textarea
+              id="bill-notes"
+              rows="3"
+              formControlName="notes"
+              placeholder="Any additional details"
+            ></textarea>
+            <small class="field-error" *ngIf="f.notes.touched && f.notes.invalid" role="alert">
+              <span *ngIf="f.notes.errors && f.notes.errors.maxlength">Maximum 500 characters allowed.</span>
+            </small>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button
+            type="button"
+            class="btn btn-ghost"
+            (click)="cancel()"
+            [disabled]="isSubmitting"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            class="btn btn-primary"
+            [disabled]="isSubmitting || isFormInvalid"
+            [attr.aria-busy]="isSubmitting"
+          >
+            <span *ngIf="isSubmitting" class="spinner" aria-hidden="true"></span>
+            {{ isSubmitting ? 'Saving...' : 'Create Bill' }}
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+</main>
+

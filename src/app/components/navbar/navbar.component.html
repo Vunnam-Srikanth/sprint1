@@ -1,0 +1,44 @@
+<nav class="navbar" role="navigation" aria-label="Primary">
+  <a class="brand" routerLink="/dashboard" (click)="closeMenu()" aria-label="PayPilot home">
+    <span class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M5 21V3h6.5a4.5 4.5 0 0 1 0 9H8" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="17.5" cy="16.5" r="3" fill="white"/>
+      </svg>
+    </span>
+    <span class="brand-name">PayPilot</span>
+  </a>
+
+  <button
+    class="menu-toggle"
+    type="button"
+    (click)="toggleMenu()"
+    [attr.aria-expanded]="menuOpen"
+    aria-controls="primary-nav"
+    aria-label="Toggle navigation menu">
+    <span></span><span></span><span></span>
+  </button>
+
+  <div id="primary-nav" class="nav-content" [class.open]="menuOpen" [attr.hidden]="!menuOpen">
+    <ul class="nav-links" role="menubar">
+      <li role="none" *ngFor="let link of navLinks; trackBy: trackByLink">
+        <a
+          role="menuitem"
+          [routerLink]="link.route"
+          routerLinkActive="active"
+          [attr.aria-current]="isActive(link.route) ? 'page' : null"
+          (click)="closeMenu()">
+          {{ link.label }}
+        </a>
+      </li>
+    </ul>
+
+    <div class="nav-user" *ngIf="currentUser$ | async as user">
+      <span class="avatar" aria-hidden="true">{{ initials(user) }}</span>
+      <span class="user-name">{{ user.fullName || user.username }}</span>
+      <button type="button" class="logout-btn" (click)="logout()" aria-label="Logout">
+        Logout
+      </button>
+    </div>
+  </div>
+</nav>

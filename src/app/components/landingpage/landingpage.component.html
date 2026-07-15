@@ -1,0 +1,92 @@
+<header class="hero">
+  <div class="container">
+    <h1>Take Control of Your Bills</h1>
+    <p>PayPilot helps you track, manage, and pay your bills on time — all from one beautiful dashboard.</p>
+    <div class="hero-actions">
+      <a class="btn btn-primary btn-lg" routerLink="/register" aria-label="Get started for free">Get Started Free</a>
+      <button class="btn btn-ghost btn-lg" type="button" (click)="scrollToSection('features')" aria-label="Learn more about features">
+        Learn More
+      </button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section id="features" class="section features" aria-labelledby="features-heading">
+    <div class="container">
+      <h2 id="features-heading" class="section-title">Everything you need to stay on top of bills</h2>
+      <p class="section-subtitle">Powerful features designed to make bill management effortless.</p>
+
+      <div *ngIf="isLoading" class="loading-state" aria-live="polite" aria-label="Loading features">
+        <div class="spinner" aria-hidden="true"></div>
+        <p>Loading features...</p>
+      </div>
+
+      <div class="feature-grid" *ngIf="!isLoading && features$ | async as features">
+        <article class="feature-card" *ngFor="let feature of features; trackBy: trackByFeature">
+          <div class="feature-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="3" y="3" width="18" height="18" rx="3" stroke="currentColor" stroke-width="2"/>
+              <path d="M7 7h10M7 12h10M7 17h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <h3>{{ feature.title }}</h3>
+          <p>{{ feature.description }}</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="pricing" class="section pricing" aria-labelledby="pricing-heading">
+    <div class="container">
+      <h2 id="pricing-heading" class="section-title">Simple, transparent pricing</h2>
+      <p class="section-subtitle">No hidden fees. Start free, upgrade when you need to.</p>
+
+      <div *ngIf="isLoading" class="loading-state" aria-live="polite" aria-label="Loading pricing">
+        <div class="spinner" aria-hidden="true"></div>
+        <p>Loading pricing...</p>
+      </div>
+
+      <div class="pricing-grid" *ngIf="!isLoading && pricingPlans$ | async as plans">
+        <article
+          class="pricing-card"
+          [class.highlighted]="plan.highlighted"
+          *ngFor="let plan of plans; trackBy: trackByPlan">
+          <h3>{{ plan.name }}</h3>
+          <div class="price">
+            <span class="amount">{{ plan.price }}</span>
+            <span class="period">{{ plan.period }}</span>
+          </div>
+          <p class="plan-description">{{ plan.description }}</p>
+          <ul class="plan-features" [attr.aria-label]="'Features included in ' + plan.name + ' plan'">
+            <li *ngFor="let feature of plan.features; trackBy: trackByFeature">{{ feature }}</li>
+          </ul>
+          <a
+            class="btn"
+            [class.btn-primary]="plan.highlighted"
+            [class.btn-ghost]="!plan.highlighted"
+            routerLink="/register"
+            [attr.aria-label]="'Choose ' + plan.name + ' plan'">
+            {{ plan.cta }}
+          </a>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section cta-section" aria-labelledby="cta-heading">
+    <div class="container">
+      <h2 id="cta-heading">Ready to simplify your bill management?</h2>
+      <p>Join thousands of users who trust PayPilot to stay organized.</p>
+      <a class="btn btn-primary btn-lg" routerLink="/register" aria-label="Create your free account now">
+        Create Free Account
+      </a>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <p>&copy; {{ currentYear }} PayPilot. All rights reserved.</p>
+  </div>
+</footer>

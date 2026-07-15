@@ -1,0 +1,116 @@
+<main class="page" *ngIf="viewState === 'ready' && user; else loadingOrError">
+  <div class="container">
+    <header class="page-header">
+      <div>
+        <h1>My Profile</h1>
+        <p>Manage your PayPilot account details.</p>
+      </div>
+      <button *ngIf="!editMode" type="button" class="btn btn-primary" (click)="enableEdit()" aria-label="Edit profile">
+        Edit Profile
+      </button>
+    </header>
+
+    <div class="alert success" *ngIf="!editMode && user" role="status" aria-live="polite">
+      Profile loaded successfully.
+    </div>
+
+    <div class="alert error" *ngIf="errorMessage" role="alert" aria-live="assertive">
+      {{ errorMessage }}
+    </div>
+
+    <section class="profile-card">
+      <div class="profile-identity">
+        <div class="avatar-lg" aria-hidden="true">
+          {{ (user.fullName || user.username || '?').charAt(0) | uppercase }}
+        </div>
+        <div>
+          <h2>{{ user.fullName || user.username }}</h2>
+          <span class="username">&#64;{{ user.username }}</span>
+        </div>
+      </div>
+
+      <form [formGroup]="profileForm" (ngSubmit)="save()" novalidate>
+        <div class="grid">
+          <div class="form-group">
+            <label for="fullName">Full Name</label>
+            <input
+              id="fullName"
+              type="text"
+              formControlName="fullName"
+              placeholder="Full name"
+              [attr.aria-invalid]="controls.fullName.invalid && controls.fullName.touched ? true : null"
+              aria-describedby="fullNameError">
+            <small id="fullNameError" class="error" *ngIf="controls.fullName.invalid && controls.fullName.touched">
+              Full name is required (min 2 characters).
+            </small>
+          </div>
+
+          <div class="form-group">
+            <label for="email">Email</label>
+            <input
+              id="email"
+              type="email"
+              formControlName="email"
+              placeholder="Email address"
+              [attr.aria-invalid]="controls.email.invalid && controls.email.touched ? true : null"
+              aria-describedby="emailError">
+            <small id="emailError" class="error" *ngIf="controls.email.invalid && controls.email.touched">
+              Enter a valid email address.
+            </small>
+          </div>
+
+          <div class="form-group">
+            <label for="mobile">Mobile</label>
+            <input
+              id="mobile"
+              type="text"
+              formControlName="mobile"
+              placeholder="10-digit mobile"
+              [attr.aria-invalid]="controls.mobile.invalid && controls.mobile.touched ? true : null"
+              aria-describedby="mobileError">
+            <small id="mobileError" class="error" *ngIf="controls.mobile.invalid && controls.mobile.touched">
+              Enter a valid 10-digit Indian mobile number.
+            </small>
+          </div>
+
+          <div class="form-group">
+            <label for="address">Address</label>
+            <input
+              id="address"
+              type="text"
+              formControlName="address"
+              placeholder="Address">
+          </div>
+        </div>
+
+        <div class="actions" *ngIf="editMode">
+          <button type="button" class="btn btn-ghost" (click)="cancelEdit()" [disabled]="isSaving">
+            Cancel
+          </button>
+          <button type="submit" class="btn btn-primary" [disabled]="isSaving">
+            {{ isSaving ? 'Saving...' : 'Save Changes' }}
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+</main>
+
+<ng-template #loadingOrError>
+  <main class="page" *ngIf="viewState === 'loading'">
+    <div class="container">
+      <div class="loading-state" aria-live="polite" aria-label="Loading profile">
+        <div class="spinner" aria-hidden="true"></div>
+        <p>Loading profile...</p>
+      </div>
+    </div>
+  </main>
+
+  <main class="page" *ngIf="viewState === 'error'">
+    <div class="container">
+      <div class="error-state" role="alert">
+        <p>Unable to load profile. Please try again later.</p>
+      </div>
+    </div>
+  </main>
+</ng-template>

@@ -1,0 +1,100 @@
+<section class="page" aria-labelledby="pm-title">
+  <header class="page__header">
+    <h1 id="pm-title" class="page__title">Payment Manager</h1>
+    <p class="page__subtitle">View, filter and manage every payment in your account.</p>
+    <p class="page__user" *ngIf="currentUser">Signed in as {{ currentUser.username }}</p>
+    <button type="button" class="btn btn--ghost" (click)="reload()" [disabled]="isLoading">
+      Refresh
+    </button>
+  </header>
+
+  <div role="status" aria-live="polite" class="sr-only">
+    {{ isLoading ? 'Loading payments' : '' }}
+  </div>
+
+  <div *ngIf="errorMessage" class="alert alert--error" role="alert">{{ errorMessage }}</div>
+  <div *ngIf="successMessage" class="alert alert--success" role="status">{{ successMessage }}</div>
+
+  <form class="filters" [formGroup]="filterForm" aria-label="Payment filters">
+    <div class="field">
+      <label for="pm-search">Search</label>
+      <input id="pm-search" type="search" formControlName="search" placeholder="Name or payee" />
+    </div>
+    <div class="field">
+      <label for="pm-status">Status</label>
+      <select id="pm-status" formControlName="status">
+        <option value="ALL">All statuses</option>
+        <option *ngFor="let opt of statusOptions" [value]="opt.value">{{ opt.label }}</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="pm-category">Category</label>
+      <select id="pm-category" formControlName="category">
+        <option value="ALL">All categories</option>
+        <option *ngFor="let opt of categoryOptions" [value]="opt.value">{{ opt.label }}</option>
+      </select>
+    </div>
+    <button type="button" class="btn btn--link" (click)="clearFilters()">Clear</button>
+  </form>
+
+  <div *ngIf="isLoading" class="state state--loading" aria-hidden="true">
+    <span class="spinner"></span> Loading payments&hellip;
+  </div>
+
+  <ng-container *ngIf="!isLoading">
+    <div class="bulk-bar" *ngIf="filteredRows.length">
+      <span aria-live="polite">{{ selectedCount }} selected</span>
+      <button type="button" class="btn btn--small" [disabled]="!selectedCount || isProcessing"
+        (click)="bulkMarkCompleted()">Mark completed</button>
+      <button type="button" class="btn btn--small" [disabled]="!selectedCount || isProcessing"
+        (click)="bulkMarkFailed()">Mark failed</button>
+      <button type="button" class="btn btn--small btn--danger" [disabled]="!selectedCount || isProcessing"
+        (click)="bulkDelete()">Delete</button>
+    </div>
+
+    <p *ngIf="!filteredRows.length" class="state state--empty">No payments match your filters.</p>
+
+    <table class="table" *ngIf="filteredRows.length" aria-label="Payments">
+      <caption class="sr-only">List of payments with selection and status actions</caption>
+      <thead>
+        <tr>
+          <th scope="col">
+            <input type="checkbox" [checked]="allVisibleSelected" [disabled]="isProcessing"
+              (change)="toggleAll()" aria-label="Select all visible payments" />
+          </th>
+          <th scope="col">Name</th>
+          <th scope="col">Payee</th>
+          <th scope="col">Category</th>
+          <th scope="col" class="num">Amount</th>
+          <th scope="col">Due date</th>
+          <th scope="col">Status</th>
+          <th scope="col"><span class="sr-only">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let row of filteredRows; trackBy: trackByRowId" [class.row--selected]="row.selected">
+          <td>
+            <input type="checkbox" [checked]="row.selected" [disabled]="isProcessing"
+              (change)="toggleRow(row)" [attr.aria-label]="'Select ' + row.bill.name" />
+          </td>
+          <td>{{ row.bill.name }}</td>
+          <td>{{ row.bill.payee }}</td>
+          <td>{{ row.bill.category }}</td>
+          <td class="num">{{ formatAmount(row.bill.amount) }}</td>
+          <td>{{ formatDate(row.bill.dueDate) }}</td>
+          <td><span [class]="statusClass(row.bill.status)">{{ row.bill.status }}</span></td>
+          <td class="actions">
+            <button type="button" class="btn btn--small" [disabled]="isProcessing || row.bill.status === BillStatus.Paid"
+              (click)="markCompleted(row.bill, $event)" [attr.aria-label]="'Mark ' + row.bill.name + ' completed'">
+              Complete
+            </button>
+            <button type="button" class="btn btn--small" [disabled]="isProcessing || row.bill.status === BillStatus.Overdue"
+              (click)="markFailed(row.bill, $event)" [attr.aria-label]="'Mark ' + row.bill.name + ' failed'">
+              Fail
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </ng-container>
+</section>

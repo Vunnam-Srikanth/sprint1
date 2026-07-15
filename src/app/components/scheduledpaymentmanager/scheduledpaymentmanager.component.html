@@ -1,0 +1,84 @@
+﻿<section class="page" aria-labelledby="spm-title">
+  <header class="page__header">
+    <h1 id="spm-title" class="page__title">Scheduled Payments</h1>
+    <p class="page__subtitle">Manage recurring payments, adjust amounts and pause schedules.</p>
+    <p class="page__user" *ngIf="currentUser">Signed in as {{ currentUser.username }}</p>
+    <button type="button" class="btn btn--ghost" (click)="reload()" [disabled]="isLoading">Refresh</button>
+  </header>
+
+  <div role="status" aria-live="polite" class="sr-only">
+    {{ isLoading ? 'Loading scheduled payments' : '' }}
+  </div>
+
+  <div *ngIf="errorMessage" class="alert alert--error" role="alert">{{ errorMessage }}</div>
+  <div *ngIf="successMessage" class="alert alert--success" role="status">{{ successMessage }}</div>
+
+  <div class="segmented" role="tablist" aria-label="Schedule view">
+    <button type="button" role="tab" [attr.aria-selected]="view === 'UPCOMING'"
+      [class.is-active]="view === 'UPCOMING'" (click)="setView('UPCOMING')">Upcoming</button>
+    <button type="button" role="tab" [attr.aria-selected]="view === 'ALL'"
+      [class.is-active]="view === 'ALL'" (click)="setView('ALL')">All</button>
+  </div>
+
+  <div *ngIf="isLoading" class="state state--loading" aria-hidden="true">
+    <span class="spinner"></span> Loading scheduled payments&hellip;
+  </div>
+
+  <p *ngIf="!isLoading && !visibleRows.length" class="state state--empty">No scheduled payments to show.</p>
+
+  <ul class="card-list" *ngIf="!isLoading && visibleRows.length">
+    <li *ngFor="let row of visibleRows; trackBy: trackByRowId" class="card"
+      [class.card--paused]="row.meta.paused">
+      <div class="card__main">
+        <h2 class="card__title">{{ row.bill.name }}</h2>
+        <p class="card__meta">{{ row.bill.payee }} &middot; {{ formatAmount(row.bill.amount) }}</p>
+        <p class="card__meta">Next: {{ formatDate(row.bill.dueDate) }} &middot; {{ frequencyLabel(row.meta.frequency) }}</p>
+        <span *ngIf="row.meta.paused" class="badge badge-paused">Paused</span>
+        <span *ngIf="!row.upcoming" class="badge badge-muted">Past due</span>
+      </div>
+      <div class="card__actions">
+        <button type="button" class="btn btn--small" [disabled]="isProcessing"
+          (click)="openEditor(row)" [attr.aria-label]="'Edit ' + row.bill.name">Edit</button>
+        <button type="button" class="btn btn--small"
+          [disabled]="isProcessing" (click)="togglePause(row)"
+          [attr.aria-pressed]="row.meta.paused"
+          [attr.aria-label]="(row.meta.paused ? 'Resume ' : 'Pause ') + row.bill.name">
+          {{ row.meta.paused ? 'Resume' : 'Pause' }}
+        </button>
+      </div>
+    </li>
+  </ul>
+
+  <div *ngIf="editing" class="modal" role="dialog" aria-modal="true" aria-labelledby="spm-editor-title">
+    <div class="modal__backdrop" (click)="cancelEditor()"></div>
+    <div class="modal__panel">
+      <h2 id="spm-editor-title" class="modal__title">Edit schedule: {{ editing.bill.name }}</h2>
+
+      <form [formGroup]="editorForm" (ngSubmit)="saveEditor()" aria-label="Edit schedule">
+        <div class="field">
+          <label for="spm-amount">Amount</label>
+          <input id="spm-amount" type="number" step="0.01" min="0.01" formControlName="amount"
+            [attr.aria-invalid]="editorForm.get('amount') && editorForm.get('amount').invalid" />
+        </div>
+        <div class="field">
+          <label for="spm-due">Next due date</label>
+          <input id="spm-due" type="date" formControlName="dueDate" />
+        </div>
+        <div class="field">
+          <label for="spm-freq">Frequency</label>
+          <select id="spm-freq" formControlName="frequency">
+            <option *ngFor="let opt of frequencies" [value]="opt.value">{{ opt.label }}</option>
+          </select>
+        </div>
+
+        <div class="modal__footer">
+          <button type="button" class="btn btn--link" (click)="cancelEditor()">Cancel</button>
+          <button type="submit" class="btn" [disabled]="editorForm.invalid || isProcessing">
+            {{ isProcessing ? 'Savingâ€¦' : 'Save' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+
