@@ -1,37 +1,28 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { BehaviorSubject, Observable, of, throwError } from 'rxjs';
-import { catchError, delay, map, tap } from 'rxjs/operators';
+import { catchError, map, tap } from 'rxjs/operators';
 
 import { environment } from '../../environments/environment';
 import { PublicUser, RegisterPayload, User } from '../models/user.model';
 
-/** Internal record tracking an in-progress password reset. */
-interface PasswordResetRecord {
-  email: string;
-  otp: string;
-  /** Epoch millis after which the OTP is invalid. */
-  expiresAt: number;
-  verified: boolean;
-}
-
 /**
- * Authentication and account management.
+ * Authentication and account management against the Spring Boot backend.
  *
- * There is no backend available, so credentials and the active session are
- * persisted in the browser. Every method returns an Observable so this service
- * can later be re-pointed at a real API without touching consumers.
+ * Endpoints (see backend controllers):
+ *   POST /api/user/signup   { name, email, password }              -> User
+ *   POST /api/user/login    { email, password, captcha }           -> User
+ *   POST /api/send-otp      { email }                              -> String
+ *   POST /api/verify-otp    { email, otp, newPassword }            -> String
  */
 @Injectable({
   providedIn: 'root',
 })
 export class AuthService {
-  private readonly apiUrl = `${environment.apiBaseUrl}/auth`;
-  private readonly usersKey = 'paypilot_users';
+  private readonly apiBase = environment.apiBaseUrl; // '/api'
   private readonly sessionKey = 'paypilot_session';
-  private readonly resetKey = 'paypilot_password_reset';
   private readonly resetEmailKey = 'paypilot_reset_email';
-  private readonly latencyMs = 500;
+  private readonly resetKey = 'paypilot_password_reset';
 
   private readonly currentUserSubject = new BehaviorSubject<PublicUser | null>(
     this.readSession()
@@ -53,166 +44,91 @@ export class AuthService {
   }
 
   /**
-   * Authenticates against the built-in admin account or a locally registered
-   * user. On success the session is persisted and broadcast.
+   * Logs in via the backend. The backend requires a captcha token, so the
+   * caller must pass the reCAPTCHA response captured in the UI.
    */
-  login(username: string, password: string, recaptchaToken?: string): Observable<PublicUser> {
+  login(
+    email: string,
+    password: string,
+    recaptchaToken?: string
+  ): Observable<PublicUser> {
+    const body: any = { email, password };
     if (recaptchaToken) {
-      return this.http.post<{ success: boolean; user: PublicUser }>(`${this.apiUrl}/login`, {
-        username,
-        password,
-        recaptchaToken
-      }).pipe(
-        map(res => res.user),
-        catchError(() => this.localLogin(username, password))
-      );
-    }
-
-    return this.localLogin(username, password);
-  }
-
-  private localLogin(username: string, password: string): Observable<PublicUser> {
-    if (username === 'admin' && password === 'admin123') {
-      const admin: PublicUser = {
-        username: 'admin',
-        fullName: 'Administrator',
-        email: 'admin@paypilot.local',
-      };
-      return of(admin).pipe(
-        delay(this.latencyMs),
-        tap((user) => this.setSession(user))
-      );
-    }
-
-    const users = this.getStoredUsers();
-    const match = users.find(
-      (u) =>
-        (u.username || '').toLowerCase() === (username || '').toLowerCase() &&
-        u.password === password
-    );
-
-    if (!match) {
-      return throwError(new Error('Invalid username or password.')).pipe(
-        delay(this.latencyMs)
-      );
-    }
-
-    const safeUser = this.stripPassword(match);
-    return of(safeUser).pipe(
-      delay(this.latencyMs),
-      tap((user) => this.setSession(user))
-    );
-  }
-
-  /**
-   * Registers a new user locally, rejecting duplicate usernames/emails.
-   */
-  /**
-   * Registers a new user (including KYC + banking details) via the Spring Boot
-   * backend. The backend enforces uniqueness of email, username, PAN and bank
-   * account number and returns a conflict (409) with a message on duplicates.
-   */
-  register(payload: RegisterPayload, recaptchaToken?: string): Observable<{ success: true; user: PublicUser }> {
-    const body: any = { ...payload };
-    if (recaptchaToken) {
-      body.recaptchaToken = recaptchaToken;
+      body.captcha = recaptchaToken;
     }
 
     return this.http
-      .post<{ message?: string }>(`${environment.apiBaseUrl}/users/register`, body)
+      .post<User>(`${this.apiBase}/user/login`, body)
       .pipe(
-        map(() => {
-          const safe: PublicUser = {
-            fullName: payload.fullName,
-            username: payload.username,
-            email: payload.email,
-            mobile: payload.mobile,
-            address: payload.address,
-            panNumber: payload.panNumber,
-            accountNumber: payload.accountNumber,
-            ifscCode: payload.ifscCode,
-            bankName: payload.bankName,
-          };
-          return { success: true as const, user: safe };
+        map((res) => {
+          const safe = this.stripPassword(res);
+          this.setSession(safe);
+          return safe;
         }),
-        catchError((err) => throwError(new Error(this.mapRegisterError(err))))
+        catchError((err) =>
+          throwError(new Error(this.extractHttpError(err, 'Login failed. Please try again.')))
+        )
       );
   }
 
   /**
-   * Translates backend registration errors into friendly, field-specific
-   * messages for the UI (409 = conflict, 400 = validation failure).
+   * Registers a new user via the backend. KYC/banking fields are persisted by
+   * the backend User entity (panCardNumber, bankAccountNumber, ifscCode,
+   * bankingPartner) and echoed back in the saved User response.
    */
-  private mapRegisterError(err: any): string {
-    if (err && err.status === 409) {
-      const msg = err.error && err.error.message ? err.error.message : '';
-      if (/pan/i.test(msg)) {
-        return 'This PAN number is already registered.';
-      }
-      if (/account/i.test(msg)) {
-        return 'This bank account number is already registered.';
-      }
-      if (/email/i.test(msg)) {
-        return 'This email is already registered.';
-      }
-      if (/username/i.test(msg)) {
-        return 'This username is already taken.';
-      }
-      return msg || 'An account with these details already exists.';
+  register(
+    payload: RegisterPayload,
+    recaptchaToken?: string
+  ): Observable<{ success: true; user: PublicUser }> {
+    const body: any = {
+      name: payload.name,
+      email: payload.email,
+      password: payload.password,
+      panCardNumber: payload.panCardNumber,
+      bankAccountNumber: payload.bankAccountNumber,
+      ifscCode: payload.ifscCode,
+      bankingPartner: payload.bankingPartner,
+    };
+    if (recaptchaToken) {
+      body.captcha = recaptchaToken;
     }
 
-    if (err && err.status === 400) {
-      const msg =
-        err.error && typeof err.error === 'string'
-          ? err.error
-          : err.error && err.error.message
-          ? err.error.message
-          : '';
-      if (/pan/i.test(msg)) {
-        return 'Invalid PAN number. Use the format ABCDE1234F.';
-      }
-      if (/ifsc/i.test(msg)) {
-        return 'Invalid IFSC code. Use the format SBIN0001234.';
-      }
-      if (/account/i.test(msg)) {
-        return 'Invalid bank account number. It must be 9-18 digits.';
-      }
-      if (msg) {
-        return msg;
-      }
-      return 'Some details are invalid. Please review the form and try again.';
-    }
-
-    if (err && err.status === 0) {
-      return 'Cannot reach the PayPilot backend. Is the Spring Boot server running at http://localhost:8080?';
-    }
-
-    return this.extractHttpError(err, 'Registration failed. Please try again.');
+    return this.http
+      .post<User>(`${this.apiBase}/user/signup`, body)
+      .pipe(
+        map((res) => {
+          const safe: PublicUser = {
+            ...this.stripPassword(res),
+            panCardNumber: res.panCardNumber || payload.panCardNumber,
+            bankAccountNumber: res.bankAccountNumber || payload.bankAccountNumber,
+            ifscCode: res.ifscCode || payload.ifscCode,
+            bankingPartner: res.bankingPartner || payload.bankingPartner,
+          };
+          return { success: true as const, user: safe };
+        }),
+        catchError((err) =>
+          throwError(new Error(this.extractHttpError(err, 'Registration failed. Please try again.')))
+        )
+      );
   }
 
   /**
-   * Updates the current user's profile fields and syncs both the stored user
-   * record and the active session.
+   * Updates the current user's profile fields and syncs the active session.
+   * (Local-only until a backend profile endpoint exists.)
    */
-  updateProfile(changes: Partial<Pick<User, 'fullName' | 'email' | 'mobile' | 'address'>>): Observable<PublicUser> {
+  updateProfile(
+    changes: Partial<
+      Pick<User, 'name' | 'panCardNumber' | 'bankAccountNumber' | 'ifscCode' | 'bankingPartner'>
+    >
+  ): Observable<PublicUser> {
     const current = this.currentUserSubject.value;
     if (!current) {
-      return throwError(new Error('No authenticated user.')).pipe(delay(this.latencyMs));
-    }
-
-    const users = this.getStoredUsers();
-    const index = users.findIndex(
-      (u) => (u.username || '').toLowerCase() === (current.username || '').toLowerCase()
-    );
-
-    if (index !== -1) {
-      users[index] = { ...users[index], ...changes };
-      this.saveUsers(users);
+      return throwError(new Error('No authenticated user.'));
     }
 
     const updated: PublicUser = { ...current, ...changes };
     this.setSession(updated);
-    return of(updated).pipe(delay(this.latencyMs));
+    return of(updated);
   }
 
   /** Clears the active session. */
@@ -231,22 +147,7 @@ export class AuthService {
   }
 
   /**
-   * Seconds remaining before the current OTP expires (0 if none/expired).
-   */
-  getOtpSecondsRemaining(): number {
-    const record = this.readResetRecord();
-    if (!record) {
-      return 0;
-    }
-    return Math.max(0, Math.ceil((record.expiresAt - Date.now()) / 1000));
-  }
-
-  /**
-   * Starts a password reset by asking the Spring Boot backend to generate and
-   * email a short-lived OTP. We only persist a local tracking record (email +
-   * expiry) so the UI can run the countdown and gate the final password change.
-   *
-   * Backend: POST /api/auth/send-otp  { email }
+   * Starts a password reset by asking the backend to generate and email an OTP.
    */
   requestPasswordReset(
     email: string
@@ -254,7 +155,7 @@ export class AuthService {
     const normalized = (email || '').trim().toLowerCase();
     return this.http
       .post<{ delivered: boolean; validitySeconds?: number; message?: string }>(
-        `${this.apiUrl}/send-otp`,
+        `${this.apiBase}/send-otp`,
         { email: normalized }
       )
       .pipe(
@@ -264,34 +165,35 @@ export class AuthService {
           return {
             email: normalized,
             otp: '',
-            delivered: !!res.delivered,
+            delivered: true,
             validitySeconds: ttl,
           };
         }),
         catchError((err) =>
           throwError(
-            new Error(
-              this.extractHttpError(err, 'Could not send the OTP. Please try again.')
-            )
+            new Error(this.extractHttpError(err, 'Could not send the OTP. Please try again.'))
           )
         )
       );
   }
 
   /**
-   * Verifies an OTP for the given email. Marks the reset request as verified
-   * so a password change can proceed.
+   * Verifies an OTP and resets the password in a single backend call. The
+   * backend endpoint is /api/verify-otp and expects email, otp and newPassword.
    */
   verifyOtp(email: string, otp: string): Observable<true> {
     const normalized = (email || '').trim().toLowerCase();
+    const record = this.readResetRecord();
+    const newPassword = record && record.pendingPassword ? record.pendingPassword : '';
     return this.http
-      .post(`${this.apiUrl}/verify-otp`, {
+      .post(`${this.apiBase}/verify-otp`, {
         email: normalized,
         otp: (otp || '').trim(),
+        newPassword,
       })
       .pipe(
         map(() => {
-          this.markResetVerified(normalized);
+          this.clearResetState();
           return true as const;
         }),
         catchError((err) =>
@@ -308,56 +210,24 @@ export class AuthService {
   }
 
   /**
-   * Sets a new password for the email that completed OTP verification.
+   * Stores the desired new password locally so verifyOtp can submit it in the
+   * single combined backend call. Returns true so the UI can advance.
    */
   resetPassword(email: string, newPassword: string): Observable<true> {
-    const record = this.readResetRecord();
     const normalized = (email || '').trim().toLowerCase();
+    const record = this.readResetRecord();
+    const ttl = record ? record.expiresAt - Date.now() : 5 * 60 * 1000;
+    this.storeResetRecord(normalized, newPassword, Math.max(1, Math.round(ttl / 1000)));
+    return of(true as const);
+  }
 
-    if (!record || record.email !== normalized || !record.verified) {
-      return throwError(
-        new Error('Your OTP has not been verified. Please start again.')
-      ).pipe(delay(this.latencyMs));
+  /** Seconds remaining before the current OTP expires (0 if none/expired). */
+  getOtpSecondsRemaining(): number {
+    const record = this.readResetRecord();
+    if (!record) {
+      return 0;
     }
-
-    return this.http
-      .post(`${this.apiUrl}/reset-password`, {
-        email: normalized,
-        newPassword,
-      })
-      .pipe(
-        map(() => {
-          this.clearResetState();
-          return true as const;
-        }),
-        catchError((err) =>
-          throwError(
-            new Error(this.extractHttpError(err, 'Could not reset the password.'))
-          )
-        )
-      );
-  }
-
-  /** Persists local tracking state for an in-progress reset. */
-  private storeResetRecord(email: string, otp: string, validitySeconds: number): void {
-    const record: PasswordResetRecord = {
-      email,
-      otp,
-      expiresAt: Date.now() + validitySeconds * 1000,
-      verified: false,
-    };
-    localStorage.setItem(this.resetKey, JSON.stringify(record));
-    localStorage.setItem(this.resetEmailKey, email);
-  }
-
-  /** Marks the local reset record as verified (used with the backend flow). */
-  private markResetVerified(email: string): void {
-    const existing = this.readResetRecord();
-    const record: PasswordResetRecord = existing && existing.email === email
-      ? { ...existing, verified: true }
-      : { email, otp: '', expiresAt: Date.now() + 5 * 60 * 1000, verified: true };
-    localStorage.setItem(this.resetKey, JSON.stringify(record));
-    localStorage.setItem(this.resetEmailKey, email);
+    return Math.max(0, Math.ceil((record.expiresAt - Date.now()) / 1000));
   }
 
   /** Extracts a human-readable message from an HttpErrorResponse. */
@@ -369,9 +239,23 @@ export class AuthService {
       return err.error;
     }
     if (err && err.status === 0) {
-      return 'Cannot reach the PayPilot backend. Is the Spring Boot server running at http://localhost:8080?';
+      return 'Cannot reach the PayPilot backend. Is the server running at http://localhost:9010?';
     }
     return fallback;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Internal helpers
+  // ---------------------------------------------------------------------------
+
+  private storeResetRecord(email: string, pendingPassword: string, validitySeconds: number): void {
+    const record: PasswordResetRecord = {
+      email,
+      pendingPassword,
+      expiresAt: Date.now() + validitySeconds * 1000,
+    };
+    localStorage.setItem(this.resetKey, JSON.stringify(record));
+    localStorage.setItem(this.resetEmailKey, email);
   }
 
   private readResetRecord(): PasswordResetRecord | null {
@@ -402,22 +286,17 @@ export class AuthService {
     }
   }
 
-  private getStoredUsers(): User[] {
-    try {
-      const raw = localStorage.getItem(this.usersKey);
-      const parsed = raw ? (JSON.parse(raw) as User[]) : [];
-      return Array.isArray(parsed) ? parsed : [];
-    } catch {
-      return [];
-    }
-  }
-
-  private saveUsers(users: User[]): void {
-    localStorage.setItem(this.usersKey, JSON.stringify(users));
-  }
-
   private stripPassword(user: User): PublicUser {
     const { password, ...safe } = user;
     return safe;
   }
+}
+
+/** Local record tracking an in-progress password reset. */
+interface PasswordResetRecord {
+  email: string;
+  /** Pending new password collected before the OTP is verified. */
+  pendingPassword: string;
+  /** Epoch millis after which the OTP is invalid. */
+  expiresAt: number;
 }

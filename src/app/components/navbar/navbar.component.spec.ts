@@ -24,8 +24,7 @@ describe('NavbarComponent', () => {
     component = fixture.componentInstance;
     authService = TestBed.get(AuthService) as AuthService;
     spyOnProperty(authService, 'currentUser$', 'get').and.returnValue({
-      username: 'jdoe',
-      fullName: 'Jane Doe',
+      name: 'Jane Doe',
       email: 'jane@paypilot.local',
     } as PublicUser);
     fixture.detectChanges();
@@ -40,7 +39,7 @@ describe('NavbarComponent', () => {
   });
 
   it('should build initials from a full name', () => {
-    expect(component.initials({ username: 'jdoe', fullName: 'Jane Doe', email: 'j@x.io' })).toBe('JD');
+    expect(component.initials({ name: 'Jane Doe', email: 'j@x.io' })).toBe('JD');
   });
 
   it('should return empty string for null user', () => {

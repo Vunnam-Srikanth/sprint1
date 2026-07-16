@@ -33,7 +33,7 @@ describe('PaymentHistoryComponent', () => {
   beforeEach(() => {
     billService = jasmine.createSpyObj<BillService>('BillService', ['getBills']);
     authService = ({
-      currentUser: { username: 'tester', fullName: 'Test User', email: 't@e.com' },
+      currentUser: { name: 'Test User', email: 't@e.com' },
     } as unknown) as jasmine.SpyObj<AuthService>;
 
     TestBed.configureTestingModule({

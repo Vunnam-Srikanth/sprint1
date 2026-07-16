@@ -31,34 +31,14 @@ describe('SignupComponent', () => {
   });
 
   it('should initialize signupForm with required validators', () => {
-    expect(component.f['fullName'].validator !== null).toBe(true);
-    expect(component.f['username'].validator !== null).toBe(true);
+    expect(component.f['name'].validator !== null).toBe(true);
     expect(component.f['email'].validator !== null).toBe(true);
-    expect(component.f['mobile'].validator !== null).toBe(true);
-    expect(component.f['address'].validator !== null).toBe(true);
+    expect(component.f['panCardNumber'].validator !== null).toBe(true);
+    expect(component.f['bankAccountNumber'].validator !== null).toBe(true);
+    expect(component.f['ifscCode'].validator !== null).toBe(true);
+    expect(component.f['bankingPartner'].validator !== null).toBe(true);
     expect(component.f['password'].validator !== null).toBe(true);
     expect(component.f['confirmPassword'].validator !== null).toBe(true);
-  });
-
-  it('should start with termsAccepted = false', () => {
-    expect(component.termsAccepted).toBe(false);
-  });
-
-  it('should not submit if terms are not accepted', () => {
-    component.signupForm.patchValue({
-      fullName: 'Test User',
-      username: 'testuser',
-      email: 'test@example.com',
-      mobile: '9876543210',
-      address: '123 Main St',
-      password: 'password123',
-      confirmPassword: 'password123',
-    });
-    component.termsAccepted = false;
-    component.isSubmitting = false;
-    component.onSubmit();
-    expect(component.errorMessage).toBe('You must accept the terms and conditions to continue.');
-    expect(component.isSubmitting).toBe(false);
   });
 
   it('should mark form invalid when required fields are empty', () => {
@@ -85,41 +65,32 @@ describe('SignupComponent', () => {
     expect(routerSpy.navigate).toHaveBeenCalledWith(['/login']);
   });
 
-  it('should update termsAccepted on change', () => {
-    expect(component.termsAccepted).toBe(false);
-    component.onTermsChange(({ target: { checked: true } } as unknown) as Event);
-    expect(component.termsAccepted).toBe(true);
-  });
-
-  it('should have isFormValid depend on termsAccepted', () => {
+  it('should have isFormValid true when form is valid', () => {
     component.signupForm.patchValue({
-      fullName: 'Test',
-      username: 'testuser',
+      name: 'Test',
       email: 'test@example.com',
-      mobile: '9876543210',
-      address: '123 Main St',
+      panCardNumber: 'ABCDE1234F',
+      bankAccountNumber: '1234567890',
+      ifscCode: 'SBIN0001234',
+      bankingPartner: 'State Bank of India',
       password: 'password123',
       confirmPassword: 'password123',
     });
     component.signupForm.markAllAsTouched();
-    component.termsAccepted = false;
-    expect(component.isFormValid).toBe(false);
-
-    component.termsAccepted = true;
     expect(component.isFormValid).toBe(true);
   });
 
-  it('should accept valid mobile number format', () => {
-    component.signupForm.patchValue({ mobile: '9876543210' });
-    const mobileCtrl1 = component.signupForm.get('mobile');
-    if (mobileCtrl1) { mobileCtrl1.markAsTouched(); }
-    expect(component.f['mobile'].valid).toBe(true);
+  it('should accept valid bank account number format', () => {
+    component.signupForm.patchValue({ bankAccountNumber: '9876543210' });
+    const bankAccountNumberCtrl = component.signupForm.get('bankAccountNumber');
+    if (bankAccountNumberCtrl) { bankAccountNumberCtrl.markAsTouched(); }
+    expect(component.f['bankAccountNumber'].valid).toBe(true);
   });
 
-  it('should reject invalid mobile number format', () => {
-    component.signupForm.patchValue({ mobile: '1234567890' });
-    const mobileCtrl2 = component.signupForm.get('mobile');
-    if (mobileCtrl2) { mobileCtrl2.markAsTouched(); }
-    expect(component.f['mobile'].valid).toBe(false);
+  it('should reject invalid bank account number format', () => {
+    component.signupForm.patchValue({ bankAccountNumber: '1234567890' });
+    const bankAccountNumberCtrl = component.signupForm.get('bankAccountNumber');
+    if (bankAccountNumberCtrl) { bankAccountNumberCtrl.markAsTouched(); }
+    expect(component.f['bankAccountNumber'].valid).toBe(false);
   });
 });

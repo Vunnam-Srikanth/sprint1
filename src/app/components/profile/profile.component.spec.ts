@@ -23,8 +23,7 @@ describe('ProfileComponent', () => {
   beforeEach(() => {
     const auth = TestBed.get(AuthService) as AuthService;
     spyOnProperty(auth, 'currentUser', 'get').and.returnValue({
-      username: 'jdoe',
-      fullName: 'Jane Doe',
+      name: 'Jane Doe',
       email: 'jane@paypilot.local',
     } as PublicUser);
 
@@ -55,11 +54,11 @@ describe('ProfileComponent', () => {
 
   it('should cancel edit and restore original values', () => {
     component.enableEdit();
-    component.profileForm.patchValue({ fullName: 'Changed Name' });
+    component.profileForm.patchValue({ name: 'Changed Name' });
     component.cancelEdit();
     expect(component.editMode).toBe(false);
-    const fullNameCtrl = component.profileForm.get('fullName');
-    expect(fullNameCtrl && fullNameCtrl.value).toBe('Jane Doe');
+    const nameCtrl = component.profileForm.get('name');
+    expect(nameCtrl && nameCtrl.value).toBe('Jane Doe');
     expect(component.profileForm.disabled).toBe(true);
   });
 
@@ -74,13 +73,12 @@ describe('ProfileComponent', () => {
   it('should call updateProfile on valid submit', () => {
     const auth = TestBed.get(AuthService) as AuthService;
     spyOn(auth, 'updateProfile').and.returnValue({
-      username: 'jdoe',
-      fullName: 'Jane Doe Updated',
+      name: 'Jane Doe Updated',
       email: 'jane@paypilot.local',
     } as any);
 
     component.enableEdit();
-    component.profileForm.patchValue({ fullName: 'Jane Doe Updated' });
+    component.profileForm.patchValue({ name: 'Jane Doe Updated' });
     component.save();
     expect(component.isSaving).toBe(false);
     expect(auth.updateProfile).toHaveBeenCalled();

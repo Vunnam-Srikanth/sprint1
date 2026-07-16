@@ -27,6 +27,11 @@
   color: #64748b;
 }
 
+.hint {
+  color: #64748b;
+  font-size: 0.8rem;
+}
+
 .profile-card {
   background: #ffffff;
   border-radius: 16px;

@@ -2,7 +2,7 @@
   <header class="page__header">
     <h1 id="pm-title" class="page__title">Payment Manager</h1>
     <p class="page__subtitle">View, filter and manage every payment in your account.</p>
-    <p class="page__user" *ngIf="currentUser">Signed in as {{ currentUser.username }}</p>
+    <p class="page__user" *ngIf="currentUser">Signed in as {{ currentUser.email }}</p>
     <button type="button" class="btn btn--ghost" (click)="reload()" [disabled]="isLoading">
       Refresh
     </button>

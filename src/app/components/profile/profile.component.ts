@@ -7,13 +7,6 @@ import { catchError, finalize, takeUntil, tap } from 'rxjs/operators';
 import { AuthService } from '../../services/auth.service';
 import { PublicUser } from '../../models/user.model';
 
-type FormFields = {
-  fullName: string;
-  email: string;
-  mobile: string;
-  address: string;
-};
-
 type ViewState = 'loading' | 'ready' | 'error';
 
 @Component({
@@ -27,8 +20,9 @@ export class ProfileComponent implements OnInit, OnDestroy {
 
   editMode = false;
   isSaving = false;
-  viewState: ViewState = 'loading';
+  viewState: ViewState = 'ready';
   errorMessage = '';
+  successMessage = '';
 
   private readonly destroy$ = new Subject<void>();
 
@@ -47,10 +41,16 @@ export class ProfileComponent implements OnInit, OnDestroy {
     }
 
     this.profileForm = this.fb.group({
-      fullName: [this.user.fullName || '', [Validators.required, Validators.minLength(2)]],
-      email: [this.user.email || '', [Validators.required, Validators.email]],
-      mobile: [this.user.mobile || '', [Validators.pattern('^[6-9][0-9]{9}$')]],
-      address: [this.user.address || ''],
+      name: [this.user.name || '', [Validators.required, Validators.minLength(2)]],
+      panCardNumber: [
+        this.user.panCardNumber || '',
+        [Validators.required, Validators.pattern(/^[A-Z]{5}[0-9]{4}[A-Z]$/)],
+      ],
+      ifscCode: [
+        this.user.ifscCode || '',
+        [Validators.required, Validators.pattern(/^[A-Za-z]{4}0[0-9]{6}$/)],
+      ],
+      bankingPartner: [this.user.bankingPartner || '', [Validators.required]],
     });
 
     this.profileForm.disable();
@@ -64,18 +64,20 @@ export class ProfileComponent implements OnInit, OnDestroy {
   enableEdit(): void {
     this.editMode = true;
     this.errorMessage = '';
+    this.successMessage = '';
     this.profileForm.enable();
   }
 
   cancelEdit(): void {
     this.editMode = false;
     this.errorMessage = '';
+    this.successMessage = '';
     if (this.user) {
       this.profileForm.reset({
-        fullName: this.user.fullName || '',
-        email: this.user.email || '',
-        mobile: this.user.mobile || '',
-        address: this.user.address || '',
+        name: this.user.name || '',
+        panCardNumber: this.user.panCardNumber || '',
+        ifscCode: this.user.ifscCode || '',
+        bankingPartner: this.user.bankingPartner || '',
       });
     }
     this.profileForm.disable();
@@ -89,21 +91,30 @@ export class ProfileComponent implements OnInit, OnDestroy {
 
     this.isSaving = true;
     this.errorMessage = '';
+    this.successMessage = '';
 
-    this.authService.updateProfile(this.profileForm.getRawValue()).pipe(
+    const value = this.profileForm.getRawValue();
+    const changes = {
+      name: value.name,
+      panCardNumber: value.panCardNumber,
+      ifscCode: value.ifscCode,
+      bankingPartner: value.bankingPartner,
+      bankAccountNumber: this.user ? this.user.bankAccountNumber : undefined,
+    };
+
+    this.authService.updateProfile(changes).pipe(
       takeUntil(this.destroy$),
       tap((updated) => {
         this.user = updated;
         this.editMode = false;
-        this.profileForm.disable({
-          emitEvent: false,
-        });
+        this.profileForm.disable({ emitEvent: false });
         this.profileForm.reset({
-          fullName: updated.fullName || '',
-          email: updated.email || '',
-          mobile: updated.mobile || '',
-          address: updated.address || '',
+          name: updated.name || '',
+          panCardNumber: updated.panCardNumber || '',
+          ifscCode: updated.ifscCode || '',
+          bankingPartner: updated.bankingPartner || '',
         });
+        this.successMessage = 'Your profile has been updated successfully.';
       }),
       catchError((err) => {
         this.errorMessage = this.mapUpdateError(err);
@@ -111,7 +122,7 @@ export class ProfileComponent implements OnInit, OnDestroy {
       }),
       finalize(() => {
         this.isSaving = false;
-      }),
+      })
     ).subscribe();
   }
 

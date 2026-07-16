@@ -20,50 +20,29 @@
 
           <div class="form-row">
             <div class="form-group">
-              <label for="fullName">Full Name</label>
+              <label for="name">Full Name</label>
               <input
-                id="fullName"
+                id="name"
                 class="form-control"
-                formControlName="fullName"
+                formControlName="name"
                 placeholder="Enter full name"
                 aria-required="true"
-                [attr.aria-invalid]="f['fullName'].invalid && f['fullName'].touched"
-                [attr.aria-describedby]="f['fullName'].invalid && f['fullName'].touched ? 'fullName-error' : null"
+                [attr.aria-invalid]="f['name'].invalid && f['name'].touched"
+                [attr.aria-describedby]="f['name'].invalid && f['name'].touched ? 'name-error' : null"
               >
-              <small id="fullName-error" class="error" *ngIf="f['fullName'].invalid && f['fullName'].touched" role="alert">
-                Full name is required.
+              <small id="name-error" class="error" *ngIf="f['name'].invalid && f['name'].touched" role="alert">
+                Full name is required (min 2 characters).
               </small>
             </div>
 
             <div class="form-group">
-              <label for="username">Username</label>
-              <input
-                id="username"
-                class="form-control"
-                formControlName="username"
-                placeholder="Choose a username"
-                aria-required="true"
-                [attr.aria-invalid]="f['username'].invalid && f['username'].touched"
-                [attr.aria-describedby]="f['username'].invalid && f['username'].touched ? 'username-error' : null"
-              >
-              <small id="username-error" class="error" *ngIf="f['username'].invalid && f['username'].touched" role="alert">
-                Username must be at least 4 characters.
-              </small>
-              <small id="username-taken" class="error" *ngIf="f['username'].errors && f['username'].errors.usernameTaken && f['username'].touched" role="alert">
-                {{ f['username'].errors && f['username'].errors.usernameTaken }}
-              </small>
-            </div>
-          </div>
-
-          <div class="form-row">
-            <div class="form-group">
-              <label for="email">Email</label>
+              <label for="email">Email Address</label>
               <input
                 id="email"
                 type="email"
                 class="form-control"
                 formControlName="email"
-                placeholder="Enter email address"
+                placeholder="you@company.com"
                 aria-required="true"
                 [attr.aria-invalid]="f['email'].invalid && f['email'].touched"
                 [attr.aria-describedby]="f['email'].invalid && f['email'].touched ? 'email-error' : null"
@@ -71,42 +50,82 @@
               <small id="email-error" class="error" *ngIf="f['email'].invalid && f['email'].touched" role="alert">
                 Enter a valid email address.
               </small>
-              <small id="email-taken" class="error" *ngIf="f['email'].errors && f['email'].errors.emailTaken && f['email'].touched" role="alert">
-                {{ f['email'].errors && f['email'].errors.emailTaken }}
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="form-section">
+          <legend class="section-title">Banking &amp; KYC</legend>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="panCardNumber">PAN Card Number</label>
+              <input
+                id="panCardNumber"
+                class="form-control"
+                formControlName="panCardNumber"
+                placeholder="ABCDE1234F"
+                aria-required="true"
+                [attr.aria-invalid]="f['panCardNumber'].invalid && f['panCardNumber'].touched"
+                [attr.aria-describedby]="f['panCardNumber'].invalid && f['panCardNumber'].touched ? 'pan-error' : null"
+              >
+              <small id="pan-error" class="error" *ngIf="f['panCardNumber'].invalid && f['panCardNumber'].touched" role="alert">
+                Use the format ABCDE1234F.
               </small>
             </div>
 
             <div class="form-group">
-              <label for="mobile">Mobile Number</label>
+              <label for="bankAccountNumber">Bank Account Number</label>
               <input
-                id="mobile"
+                id="bankAccountNumber"
                 class="form-control"
-                formControlName="mobile"
-                placeholder="Enter mobile number"
+                formControlName="bankAccountNumber"
+                placeholder="9-18 digit account number"
+                inputmode="numeric"
                 aria-required="true"
-                [attr.aria-invalid]="f['mobile'].invalid && f['mobile'].touched"
-                [attr.aria-describedby]="f['mobile'].invalid && f['mobile'].touched ? 'mobile-error' : null"
+                [attr.aria-invalid]="f['bankAccountNumber'].invalid && f['bankAccountNumber'].touched"
+                [attr.aria-describedby]="f['bankAccountNumber'].invalid && f['bankAccountNumber'].touched ? 'acc-error' : null"
               >
-              <small id="mobile-error" class="error" *ngIf="f['mobile'].invalid && f['mobile'].touched" role="alert">
-                Enter a valid 10-digit mobile number.
+              <small id="acc-error" class="error" *ngIf="f['bankAccountNumber'].invalid && f['bankAccountNumber'].touched" role="alert">
+                Enter a numeric account number (9-18 digits).
               </small>
             </div>
           </div>
 
-          <div class="form-group">
-            <label for="address">Address</label>
-            <input
-              id="address"
-              class="form-control"
-              formControlName="address"
-              placeholder="Enter address"
-              aria-required="true"
-              [attr.aria-invalid]="f['address'].invalid && f['address'].touched"
-              [attr.aria-describedby]="f['address'].invalid && f['address'].touched ? 'address-error' : null"
-            >
-            <small id="address-error" class="error" *ngIf="f['address'].invalid && f['address'].touched" role="alert">
-              Address is required.
-            </small>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="ifscCode">IFSC Code</label>
+              <input
+                id="ifscCode"
+                class="form-control"
+                formControlName="ifscCode"
+                placeholder="SBIN0001234"
+                aria-required="true"
+                [attr.aria-invalid]="f['ifscCode'].invalid && f['ifscCode'].touched"
+                [attr.aria-describedby]="f['ifscCode'].invalid && f['ifscCode'].touched ? 'ifsc-error' : null"
+              >
+              <small id="ifsc-error" class="error" *ngIf="f['ifscCode'].invalid && f['ifscCode'].touched" role="alert">
+                Use the format 4 letters + 0 + 6 characters.
+              </small>
+            </div>
+
+            <div class="form-group">
+              <label for="bankingPartner">Banking Partner</label>
+              <select
+                id="bankingPartner"
+                class="form-control"
+                formControlName="bankingPartner"
+                aria-required="true"
+                [attr.aria-invalid]="f['bankingPartner'].invalid && f['bankingPartner'].touched"
+                [attr.aria-describedby]="f['bankingPartner'].invalid && f['bankingPartner'].touched ? 'partner-error' : null"
+              >
+                <option value="" disabled>Select your bank</option>
+                <option *ngFor="let partner of bankingPartners" [value]="partner">{{ partner }}</option>
+              </select>
+              <small id="partner-error" class="error" *ngIf="f['bankingPartner'].invalid && f['bankingPartner'].touched" role="alert">
+                Please select a banking partner.
+              </small>
+            </div>
           </div>
         </fieldset>
 
@@ -121,13 +140,13 @@
                 type="password"
                 class="form-control"
                 formControlName="password"
-                placeholder="Create a password"
+                placeholder="At least 8 characters"
                 aria-required="true"
                 [attr.aria-invalid]="f['password'].invalid && f['password'].touched"
                 [attr.aria-describedby]="f['password'].invalid && f['password'].touched ? 'password-error' : null"
               >
               <small id="password-error" class="error" *ngIf="f['password'].invalid && f['password'].touched" role="alert">
-                Password must be at least 6 characters.
+                Password must be at least 8 characters.
               </small>
             </div>
 
@@ -174,4 +193,3 @@
     </div>
   </div>
 </div>
-

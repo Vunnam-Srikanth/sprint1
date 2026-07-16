@@ -2,7 +2,7 @@
   <header class="page__header">
     <h1 id="spm-title" class="page__title">Scheduled Payments</h1>
     <p class="page__subtitle">Manage recurring payments, adjust amounts and pause schedules.</p>
-    <p class="page__user" *ngIf="currentUser">Signed in as {{ currentUser.username }}</p>
+    <p class="page__user" *ngIf="currentUser">Signed in as {{ currentUser.email }}</p>
     <button type="button" class="btn btn--ghost" (click)="reload()" [disabled]="isLoading">Refresh</button>
   </header>
 

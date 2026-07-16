@@ -50,11 +50,11 @@ describe('RegisterComponent', () => {
   });
 
   it('should require full name', () => {
-    const fullName = component.registerForm.get('fullName');
-    fullName.setValue('');
-    expect(fullName.valid).toBe(false);
-    fullName.setValue('John Doe');
-    expect(fullName.valid).toBe(true);
+    const name = component.registerForm.get('name');
+    name.setValue('');
+    expect(name.valid).toBe(false);
+    name.setValue('John Doe');
+    expect(name.valid).toBe(true);
   });
 
   it('should require a valid email', () => {
@@ -81,17 +81,14 @@ describe('RegisterComponent', () => {
 
   it('should mark fields as touched when submitting invalid form', () => {
     component.register();
-    expect(component.registerForm.get('fullName').touched).toBe(true);
+    expect(component.registerForm.get('name').touched).toBe(true);
   });
 
   it('should call authService.register with valid data', () => {
     authService.register.and.returnValue(of({ success: true, user: {} as any }));
 
-    component.registerForm.get('fullName').setValue('John Doe');
-    component.registerForm.get('username').setValue('johndoe');
+    component.registerForm.get('name').setValue('John Doe');
     component.registerForm.get('email').setValue('john@example.com');
-    component.registerForm.get('mobile').setValue('9876543210');
-    component.registerForm.get('address').setValue('123 Main St');
     component.registerForm.get('password').setValue('password123');
     component.registerForm.get('confirmPassword').setValue('password123');
 
@@ -104,11 +101,8 @@ describe('RegisterComponent', () => {
   it('should display success message after registration', (done) => {
     authService.register.and.returnValue(of({ success: true, user: {} as any }));
 
-    component.registerForm.get('fullName').setValue('John Doe');
-    component.registerForm.get('username').setValue('johndoe');
+    component.registerForm.get('name').setValue('John Doe');
     component.registerForm.get('email').setValue('john@example.com');
-    component.registerForm.get('mobile').setValue('9876543210');
-    component.registerForm.get('address').setValue('123 Main St');
     component.registerForm.get('password').setValue('password123');
     component.registerForm.get('confirmPassword').setValue('password123');
 
@@ -121,11 +115,8 @@ describe('RegisterComponent', () => {
   it('should display error message on registration failure', () => {
     authService.register.and.returnValue(throwError({ message: 'Registration failed' }));
 
-    component.registerForm.get('fullName').setValue('John Doe');
-    component.registerForm.get('username').setValue('johndoe');
+    component.registerForm.get('name').setValue('John Doe');
     component.registerForm.get('email').setValue('john@example.com');
-    component.registerForm.get('mobile').setValue('9876543210');
-    component.registerForm.get('address').setValue('123 Main St');
     component.registerForm.get('password').setValue('password123');
     component.registerForm.get('confirmPassword').setValue('password123');
 
@@ -136,11 +127,8 @@ describe('RegisterComponent', () => {
   });
 
   it('should not submit when passwords do not match', () => {
-    component.registerForm.get('fullName').setValue('John Doe');
-    component.registerForm.get('username').setValue('johndoe');
+    component.registerForm.get('name').setValue('John Doe');
     component.registerForm.get('email').setValue('john@example.com');
-    component.registerForm.get('mobile').setValue('9876543210');
-    component.registerForm.get('address').setValue('123 Main St');
     component.registerForm.get('password').setValue('password123');
     component.registerForm.get('confirmPassword').setValue('different');
 

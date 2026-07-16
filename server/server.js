@@ -19,6 +19,8 @@ const cors = require('cors');
 const crypto = require('crypto');
 const nodemailer = require('nodemailer');
 
+const usersRouter = require('./users');
+
 const app = express();
 app.use(express.json());
 
@@ -32,8 +34,10 @@ const allowedOrigins = (process.env.CORS_ORIGIN || 'http://localhost:4200')
 
 app.use(
   cors({
-    origin: allowedOrigins,
-    methods: ['GET', 'POST'],
+    origin: true,
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
+    allowedHeaders: ['*'],
+    credentials: true,
   })
 );
 
@@ -120,6 +124,10 @@ function buildEmail(email, otp) {
 // ---------------------------------------------------------------------------
 // Routes
 // ---------------------------------------------------------------------------
+
+// User registration (saves into the "users table").
+app.use('/api/users', usersRouter);
+
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok', smtpConfigured, otpTtlSeconds: OTP_TTL_SECONDS });
 });
@@ -187,6 +195,14 @@ app.post('/api/otp/verify', (req, res) => {
   // Success: OTP is single-use.
   otpStore.delete(email);
   return res.json({ verified: true });
+});
+
+// JSON 404 fallback so the client never receives a raw HTML error page.
+app.use((req, res) => {
+  res.status(404).json({
+    success: false,
+    message: `Cannot ${req.method} ${req.path}`,
+  });
 });
 
 app.listen(PORT, () => {

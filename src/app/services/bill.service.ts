@@ -182,6 +182,6 @@ export class BillService {
 
   private currentUserId(): string | null {
     const user = this.authService.currentUser;
-    return user ? user.username : null;
+    return user ? user.email : null;
   }
 }

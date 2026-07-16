@@ -2,7 +2,7 @@
   <header class="page__header">
     <h1 id="ph-title" class="page__title">Payment History</h1>
     <p class="page__subtitle">Browse transactions, filter by date and export your history.</p>
-    <p class="page__user" *ngIf="currentUser">Signed in as {{ currentUser.username }}</p>
+    <p class="page__user" *ngIf="currentUser">Signed in as {{ currentUser.email }}</p>
     <button type="button" class="btn btn--ghost" (click)="reload()" [disabled]="isLoading">Refresh</button>
   </header>
 

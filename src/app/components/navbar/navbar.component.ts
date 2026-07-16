@@ -72,7 +72,7 @@ export class NavbarComponent implements OnInit, OnDestroy {
     if (!user) {
       return '';
     }
-    const source = (user.fullName || user.username || '').trim();
+    const source = (user.name || user.email || '').trim();
     if (!source) {
       return '';
     }

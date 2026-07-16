@@ -103,7 +103,7 @@ export class RemindersettingsComponent implements OnInit, OnDestroy {
     }
 
     let preview = template
-      .replace(/\{\{name\}\}/gi, currentUser && currentUser.fullName ? currentUser.fullName : 'User')
+      .replace(/\{\{name\}\}/gi, currentUser && currentUser.name ? currentUser.name : 'User')
       .replace(/\{\{email\}\}/gi, sampleRecipient)
       .replace(/\{\{amount\}\}/gi, '120.50')
       .replace(/\{\{dueDate\}\}/gi, new Date(Date.now() + 86400000 * 3).toLocaleDateString());

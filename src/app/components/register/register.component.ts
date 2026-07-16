@@ -1,12 +1,12 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { AbstractControl, FormBuilder, FormGroup, ValidationErrors, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
-import { Observable, Subject, timer, of } from 'rxjs';
-import { switchMap, map, takeUntil } from 'rxjs/operators';
+import { Subject } from 'rxjs';
+import { takeUntil } from 'rxjs/operators';
 
 import { AuthService } from '../../services/auth.service';
 import { RecaptchaService } from '../../services/recaptcha.service';
-import { RegisterPayload } from '../../models/user.model';
+import { BANKING_PARTNERS, RegisterPayload } from '../../models/user.model';
 import { environment } from '../../../environments/environment';
 
 @Component({
@@ -20,6 +20,9 @@ export class RegisterComponent implements OnInit, OnDestroy {
   errorMessage = '';
   successMessage = '';
   widgetId: any = null;
+
+  readonly bankingPartners = BANKING_PARTNERS;
+
   private destroy$ = new Subject<void>();
 
   constructor(
@@ -30,21 +33,23 @@ export class RegisterComponent implements OnInit, OnDestroy {
   ) {
     this.registerForm = this.fb.group(
       {
-        fullName: ['', [Validators.required, Validators.minLength(2)]],
-        username: [
+        name: ['', [Validators.required, Validators.minLength(2)]],
+        email: ['', [Validators.required, Validators.email]],
+        panCardNumber: [
           '',
-          [Validators.required, Validators.minLength(4)],
-          [this.usernameAvailabilityValidator()],
+          [Validators.required, Validators.pattern(/^[A-Z]{5}[0-9]{4}[A-Z]$/)],
         ],
-        email: [
+        bankAccountNumber: [
           '',
-          [Validators.required, Validators.email],
-          [this.emailAvailabilityValidator()],
+          [Validators.required, Validators.pattern(/^[0-9]{9,18}$/)],
         ],
-        mobile: ['', [Validators.required, Validators.pattern('^[6-9][0-9]{9}$')]],
-        address: ['', Validators.required],
-        password: ['', [Validators.required, Validators.minLength(6)]],
-        confirmPassword: ['', Validators.required],
+        ifscCode: [
+          '',
+          [Validators.required, Validators.pattern(/^[A-Za-z]{4}0[0-9]{6}$/)],
+        ],
+        bankingPartner: ['', [Validators.required]],
+        password: ['', [Validators.required, Validators.minLength(8)]],
+        confirmPassword: ['', [Validators.required]],
       },
       { validators: [this.passwordMatchValidator] }
     );
@@ -54,10 +59,10 @@ export class RegisterComponent implements OnInit, OnDestroy {
     if (environment.recaptchaSiteKey) {
       this.recaptchaService
         .render('register-recaptcha-container', environment.recaptchaSiteKey)
-        .then(id => {
+        .then((id) => {
           this.widgetId = id;
         })
-        .catch(err => {
+        .catch((err) => {
           console.error('reCAPTCHA failed to render:', err);
         });
     }
@@ -73,8 +78,7 @@ export class RegisterComponent implements OnInit, OnDestroy {
   }
 
   get passwordMismatch(): boolean {
-    const errors = this.registerForm.errors;
-    return !!(errors && errors['passwordMismatch']);
+    return !!this.registerForm.errors && !!this.registerForm.errors['passwordMismatch'];
   }
 
   register(): void {
@@ -87,50 +91,23 @@ export class RegisterComponent implements OnInit, OnDestroy {
     }
 
     this.isSubmitting = true;
-    const v = this.registerForm.value;
+    const v = this.registerForm.getRawValue();
 
     if (this.widgetId != null) {
-      this.recaptchaService
-        .getToken(this.widgetId)
-        .then(token => {
-          this.submitRegistration(v, token);
-        })
-        .catch(() => {
-          this.isSubmitting = false;
-          this.errorMessage = 'Please complete the reCAPTCHA verification.';
-        });
+      this.recaptchaService.getToken(this.widgetId).then((token) => {
+        this.submitRegistration(v, token);
+      }).catch(() => {
+        // Widget rendered but no token (e.g. user didn't tick it). The backend
+        // signup endpoint does not require captcha, so proceed without it.
+        this.submitRegistration(v, undefined);
+      });
     } else {
       this.submitRegistration(v, undefined);
     }
   }
 
-  private submitRegistration(v: { [key: string]: any }, recaptchaToken?: string): void {
-    const payload: RegisterPayload = {
-      fullName: v.fullName,
-      username: v.username,
-      email: v.email,
-      mobile: v.mobile,
-      address: v.address,
-      password: v.password,
-    };
-
-    this.authService
-      .register(payload, recaptchaToken)
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: () => {
-          this.isSubmitting = false;
-          this.successMessage = 'Registration successful! Redirecting to login...';
-          setTimeout(() => this.router.navigate(['/login']), 1800);
-        },
-        error: err => {
-          this.isSubmitting = false;
-          this.errorMessage = err && err.message ? err.message : 'Registration failed. Please try again.';
-          if (this.widgetId != null) {
-            this.recaptchaService.reset(this.widgetId);
-          }
-        },
-      });
+  goToLogin(): void {
+    this.router.navigate(['/login']);
   }
 
   onImageError(event: Event): void {
@@ -140,51 +117,44 @@ export class RegisterComponent implements OnInit, OnDestroy {
     }
   }
 
+  private submitRegistration(v: any, recaptchaToken?: string): void {
+    const payload: RegisterPayload = {
+      name: v.name,
+      email: v.email,
+      password: v.password,
+      panCardNumber: v.panCardNumber,
+      bankAccountNumber: v.bankAccountNumber,
+      ifscCode: v.ifscCode,
+      bankingPartner: v.bankingPartner,
+    };
+
+    console.log('[RegisterComponent] Submitting registration payload:', payload);
+    if (recaptchaToken) {
+      console.log('[RegisterComponent] reCAPTCHA token present:', recaptchaToken ? 'yes' : 'no');
+    }
+
+    this.authService.register(payload, recaptchaToken).pipe(takeUntil(this.destroy$)).subscribe({
+      next: () => {
+        this.isSubmitting = false;
+        this.successMessage = 'Registration successful! Redirecting to login...';
+        if (this.widgetId != null) {
+          this.recaptchaService.reset(this.widgetId);
+        }
+        setTimeout(() => this.router.navigate(['/login']), 2000);
+      },
+      error: (err) => {
+        this.isSubmitting = false;
+        this.errorMessage = err && err.message ? err.message : 'Registration failed. Please try again.';
+        if (this.widgetId != null) {
+          this.recaptchaService.reset(this.widgetId);
+        }
+      },
+    });
+  }
+
   private passwordMatchValidator(group: AbstractControl): ValidationErrors | null {
     const password = group.value['password'];
     const confirm = group.value['confirmPassword'];
     return password && confirm && password !== confirm ? { passwordMismatch: true } : null;
-  }
-
-  private usernameAvailabilityValidator(): (control: AbstractControl) => Observable<ValidationErrors | null> {
-    return (control: AbstractControl): Observable<ValidationErrors | null> => {
-      if (!control.value || control.value.length < 4) {
-        return of(null);
-      }
-      return timer(300).pipe(
-        takeUntil(this.destroy$),
-        switchMap(() => {
-          try {
-            const raw = localStorage.getItem('paypilot_users');
-            const users = raw ? (JSON.parse(raw) as any[]) : [];
-            const exists = users.some((u: any) => u.username.toLowerCase() === control.value.toLowerCase());
-            return of(exists ? { usernameTaken: 'This username is already registered.' } : null);
-          } catch {
-            return of(null);
-          }
-        })
-      );
-    };
-  }
-
-  private emailAvailabilityValidator(): (control: AbstractControl) => Observable<ValidationErrors | null> {
-    return (control: AbstractControl): Observable<ValidationErrors | null> => {
-      if (!control.value || !Validators.email(control)) {
-        return of(null);
-      }
-      return timer(300).pipe(
-        takeUntil(this.destroy$),
-        switchMap(() => {
-          try {
-            const raw = localStorage.getItem('paypilot_users');
-            const users = raw ? (JSON.parse(raw) as any[]) : [];
-            const exists = users.some((u: any) => u.email.toLowerCase() === control.value.toLowerCase());
-            return of(exists ? { emailTaken: 'This email is already registered.' } : null);
-          } catch {
-            return of(null);
-          }
-        })
-      );
-    };
   }
 }

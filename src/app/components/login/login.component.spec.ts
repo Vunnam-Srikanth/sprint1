@@ -48,38 +48,38 @@ describe('LoginComponent', () => {
 
   it('should build an invalid form by default', () => {
     expect(component.loginForm.valid).toBe(false);
-    expect(component.loginForm.get('username').value).toBe('');
+    expect(component.loginForm.get('email').value).toBe('');
     expect(component.loginForm.get('password').value).toBe('');
   });
 
   it('should mark fields as invalid when empty and form is submitted', () => {
     component.onSubmit();
-    expect(component.loginForm.get('username').touched).toBe(true);
+    expect(component.loginForm.get('email').touched).toBe(true);
     expect(component.loginForm.get('password').touched).toBe(true);
-    expect(component.errorMessage).toContain('valid username and password');
+    expect(component.errorMessage).toContain('valid email and password');
   });
 
   it('should mark fields as invalid when values are too short', () => {
-    component.loginForm.get('username').setValue('ab');
+    component.loginForm.get('email').setValue('ab');
     component.loginForm.get('password').setValue('123');
     component.onSubmit();
-    expect(component.errorMessage).toContain('valid username and password');
+    expect(component.errorMessage).toContain('valid email and password');
   });
 
   it('should call authService.login with valid credentials', () => {
-    authService.login.and.returnValue(of({ username: 'test', fullName: 'Test', email: 'test@example.com' } as any));
+    authService.login.and.returnValue(of({ name: 'Test', email: 'test@example.com' } as any));
 
-    component.loginForm.get('username').setValue('testuser');
+    component.loginForm.get('email').setValue('test@example.com');
     component.loginForm.get('password').setValue('password123');
     component.onSubmit();
 
-    expect(authService.login).toHaveBeenCalledWith('testuser', 'password123', undefined);
+    expect(authService.login).toHaveBeenCalledWith('test@example.com', 'password123', undefined);
   });
 
   it('should display error message on login failure', () => {
     authService.login.and.returnValue(throwError({ message: 'Invalid credentials' }));
 
-    component.loginForm.get('username').setValue('testuser');
+    component.loginForm.get('email').setValue('test@example.com');
     component.loginForm.get('password').setValue('wrongpass');
     component.onSubmit();
 
@@ -91,7 +91,7 @@ describe('LoginComponent', () => {
     component.widgetId = 1;
     authService.login.and.returnValue(throwError({ message: 'Invalid credentials' }));
 
-    component.loginForm.get('username').setValue('testuser');
+    component.loginForm.get('email').setValue('test@example.com');
     component.loginForm.get('password').setValue('wrongpass');
     component.onSubmit();
 
@@ -115,7 +115,7 @@ describe('LoginComponent', () => {
   });
 
   it('should not submit when form is invalid', () => {
-    component.loginForm.get('username').setValue('');
+    component.loginForm.get('email').setValue('');
     component.loginForm.get('password').setValue('');
     component.onSubmit();
     expect(authService.login).not.toHaveBeenCalled();

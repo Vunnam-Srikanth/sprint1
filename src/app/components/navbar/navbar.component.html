@@ -35,7 +35,7 @@
 
     <div class="nav-user" *ngIf="currentUser$ | async as user">
       <span class="avatar" aria-hidden="true">{{ initials(user) }}</span>
-      <span class="user-name">{{ user.fullName || user.username }}</span>
+      <span class="user-name">{{ user.name }}</span>
       <button type="button" class="logout-btn" (click)="logout()" aria-label="Logout">
         Logout
       </button>

@@ -7,7 +7,7 @@ export const environment = {
   apiBaseUrl: '/api',
 
   // Google reCAPTCHA v2 site key (replace with your actual key)
-  recaptchaSiteKey: '6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI',
+  recaptchaSiteKey: '6LemMUstAAAAAGd9H-GjH9lEUXjr3iNaEPYCQdsy',
 
   // How long a password-reset OTP stays valid, in seconds.
   otpValiditySeconds: 30,

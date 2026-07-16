@@ -6,7 +6,7 @@ import { takeUntil } from 'rxjs/operators';
 
 import { AuthService } from '../../services/auth.service';
 import { RecaptchaService } from '../../services/recaptcha.service';
-import { RegisterPayload } from '../../models/user.model';
+import { BANKING_PARTNERS, RegisterPayload } from '../../models/user.model';
 import { environment } from '../../../environments/environment';
 
 @Component({
@@ -20,7 +20,7 @@ export class SignupComponent implements OnInit, OnDestroy {
   errorMessage = '';
   successMessage = '';
   widgetId: any = null;
-  termsAccepted = false;
+  readonly bankingPartners = BANKING_PARTNERS;
 
   private destroy$ = new Subject<void>();
 
@@ -30,22 +30,34 @@ export class SignupComponent implements OnInit, OnDestroy {
     private router: Router,
     private recaptchaService: RecaptchaService
   ) {
-    this.signupForm = this.fb.group({
-      fullName: ['', [Validators.required, Validators.minLength(2)]],
-      username: ['', [Validators.required, Validators.minLength(4)]],
-      email: ['', [Validators.required, Validators.email]],
-      mobile: ['', [Validators.required, Validators.pattern('^[6-9][0-9]{9}$')]],
-      address: ['', [Validators.required]],
-      password: ['', [Validators.required, Validators.minLength(6)]],
-      confirmPassword: ['', [Validators.required]],
-    }, {
-      validators: [this.passwordMatchValidator],
-    });
+    this.signupForm = this.fb.group(
+      {
+        name: ['', [Validators.required, Validators.minLength(2)]],
+        email: ['', [Validators.required, Validators.email]],
+        panCardNumber: [
+          '',
+          [Validators.required, Validators.pattern(/^[A-Z]{5}[0-9]{4}[A-Z]$/)],
+        ],
+        bankAccountNumber: [
+          '',
+          [Validators.required, Validators.pattern(/^[0-9]{9,18}$/)],
+        ],
+        ifscCode: [
+          '',
+          [Validators.required, Validators.pattern(/^[A-Za-z]{4}0[0-9]{6}$/)],
+        ],
+        bankingPartner: ['', [Validators.required]],
+        password: ['', [Validators.required, Validators.minLength(8)]],
+        confirmPassword: ['', [Validators.required]],
+      },
+      { validators: [this.passwordMatchValidator] }
+    );
   }
 
   ngOnInit(): void {
     if (environment.recaptchaSiteKey) {
-      this.recaptchaService.render('signup-recaptcha-container', environment.recaptchaSiteKey)
+      this.recaptchaService
+        .render('signup-recaptcha-container', environment.recaptchaSiteKey)
         .then((id) => {
           this.widgetId = id;
         })
@@ -65,22 +77,16 @@ export class SignupComponent implements OnInit, OnDestroy {
   }
 
   get passwordMismatch(): boolean {
-    const errors = this.signupForm.errors;
-    return !!(errors && errors['passwordMismatch']);
+    return !!this.signupForm.errors && !!this.signupForm.errors['passwordMismatch'];
   }
 
   get isFormValid(): boolean {
-    return this.signupForm.valid && this.termsAccepted;
+    return this.signupForm.valid;
   }
 
   onSubmit(): void {
     this.errorMessage = '';
     this.successMessage = '';
-
-    if (!this.termsAccepted) {
-      this.errorMessage = 'You must accept the terms and conditions to continue.';
-      return;
-    }
 
     if (this.signupForm.invalid) {
       this.signupForm.markAllAsTouched();
@@ -88,13 +94,11 @@ export class SignupComponent implements OnInit, OnDestroy {
     }
 
     this.isSubmitting = true;
-    const v = this.signupForm.value;
+    const v = this.signupForm.getRawValue();
 
-    let recaptchaToken: string | undefined;
     if (this.widgetId != null) {
-      this.recaptchaService.getToken(this.widgetId).then(token => {
-        recaptchaToken = token;
-        this.submitSignup(v, recaptchaToken);
+      this.recaptchaService.getToken(this.widgetId).then((token) => {
+        this.submitSignup(v, token);
       }).catch(() => {
         this.isSubmitting = false;
         this.errorMessage = 'Please complete the reCAPTCHA verification.';
@@ -104,11 +108,10 @@ export class SignupComponent implements OnInit, OnDestroy {
     }
   }
 
-  onTermsChange(event: Event): void {
-    const checkbox = event.target as HTMLInputElement;
-    this.termsAccepted = checkbox.checked;
-    if (this.termsAccepted && this.errorMessage === 'You must accept the terms and conditions to continue.') {
-      this.errorMessage = '';
+  onImageError(event: Event): void {
+    const target = event.target as HTMLImageElement;
+    if (target) {
+      target.style.display = 'none';
     }
   }
 
@@ -118,17 +121,16 @@ export class SignupComponent implements OnInit, OnDestroy {
 
   private submitSignup(v: any, recaptchaToken?: string): void {
     const payload: RegisterPayload = {
-      fullName: v.fullName,
-      username: v.username,
+      name: v.name,
       email: v.email,
-      mobile: v.mobile,
-      address: v.address,
       password: v.password,
+      panCardNumber: v.panCardNumber,
+      bankAccountNumber: v.bankAccountNumber,
+      ifscCode: v.ifscCode,
+      bankingPartner: v.bankingPartner,
     };
 
-    this.authService.register(payload, recaptchaToken).pipe(
-      takeUntil(this.destroy$)
-    ).subscribe({
+    this.authService.register(payload, recaptchaToken).pipe(takeUntil(this.destroy$)).subscribe({
       next: () => {
         this.isSubmitting = false;
         this.successMessage = 'Registration successful! Redirecting to login...';
@@ -143,7 +145,7 @@ export class SignupComponent implements OnInit, OnDestroy {
         if (this.widgetId != null) {
           this.recaptchaService.reset(this.widgetId);
         }
-      }
+      },
     });
   }
 

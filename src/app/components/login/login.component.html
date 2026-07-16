@@ -14,19 +14,19 @@
 
       <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" novalidate>
         <div class="form-group">
-          <label for="username">Username</label>
+          <label for="email">Email Address</label>
           <input
-            id="username"
-            type="text"
-            formControlName="username"
-            placeholder="Enter username"
-            autocomplete="username"
+            id="email"
+            type="email"
+            formControlName="email"
+            placeholder="Enter email address"
+            autocomplete="email"
             aria-required="true"
-            [attr.aria-invalid]="usernameControl && usernameControl.invalid && usernameControl.touched"
-            [attr.aria-describedby]="usernameControl && usernameControl.invalid && usernameControl.touched ? 'username-error' : null"
+            [attr.aria-invalid]="emailControl && emailControl.invalid && emailControl.touched"
+            [attr.aria-describedby]="emailControl && emailControl.invalid && emailControl.touched ? 'email-error' : null"
           >
-          <small id="username-error" class="error" *ngIf="usernameControl && usernameControl.invalid && usernameControl.touched" role="alert">
-            Username must be at least 4 characters.
+          <small id="email-error" class="error" *ngIf="emailControl && emailControl.invalid && emailControl.touched" role="alert">
+            Enter a valid email address.
           </small>
         </div>
 

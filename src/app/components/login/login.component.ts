@@ -27,7 +27,7 @@ export class LoginComponent implements OnInit, OnDestroy {
     private recaptchaService: RecaptchaService
   ) {
     this.loginForm = this.fb.group({
-      username: ['', [Validators.required, Validators.minLength(4)]],
+      email: ['', [Validators.required, Validators.email]],
       password: ['', [Validators.required, Validators.minLength(6)]],
     });
   }
@@ -50,8 +50,8 @@ export class LoginComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
-  get usernameControl() {
-    return this.loginForm.get('username');
+  get emailControl() {
+    return this.loginForm.get('email');
   }
 
   get passwordControl() {
@@ -61,33 +61,33 @@ export class LoginComponent implements OnInit, OnDestroy {
   onSubmit(): void {
     if (this.loginForm.invalid) {
       this.loginForm.markAllAsTouched();
-      this.errorMessage = 'Please enter a valid username and password.';
+      this.errorMessage = 'Please enter a valid email and password.';
       return;
     }
 
     this.isSubmitting = true;
     this.errorMessage = '';
 
-    const { username, password } = this.loginForm.value;
+    const { email, password } = this.loginForm.value;
 
     if (this.widgetId != null) {
       this.recaptchaService
         .getToken(this.widgetId)
         .then(token => {
-          this.performLogin(username, password, token);
+          this.performLogin(email, password, token);
         })
         .catch(() => {
           this.isSubmitting = false;
           this.errorMessage = 'Please complete the reCAPTCHA verification.';
         });
     } else {
-      this.performLogin(username, password);
+      this.performLogin(email, password);
     }
   }
 
-  private performLogin(username: string, password: string, recaptchaToken?: string): void {
+  private performLogin(email: string, password: string, recaptchaToken?: string): void {
     this.authService
-      .login(username, password, recaptchaToken)
+      .login(email, password, recaptchaToken)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: () => {
@@ -99,7 +99,7 @@ export class LoginComponent implements OnInit, OnDestroy {
         },
         error: err => {
           this.isSubmitting = false;
-          this.errorMessage = err && err.message ? err.message : 'Invalid username or password.';
+          this.errorMessage = err && err.message ? err.message : 'Invalid email or password.';
           if (this.widgetId != null) {
             this.recaptchaService.reset(this.widgetId);
           }
