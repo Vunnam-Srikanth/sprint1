@@ -58,22 +58,12 @@
           <thead>
             <tr>
               <th scope="col">Timestamp</th>
-              <th scope="col">Recipient</th>
-              <th scope="col">Channel</th>
-              <th scope="col">Status</th>
-              <th scope="col">Subject</th>
               <th scope="col">Message</th>
             </tr>
           </thead>
           <tbody>
             <tr *ngFor="let log of filteredLogs; trackBy: trackByLogId">
               <td class="cell-timestamp">{{ formatTimestamp(log.timestamp) }}</td>
-              <td class="cell-recipient">{{ log.recipient }}</td>
-              <td class="cell-channel" [innerHTML]="getChannelIcon(log.channel)" [attr.aria-label]="log.channel"></td>
-              <td class="cell-status">
-                <span class="status-badge" [class]="getStatusClass(log.status)">{{ log.status }}</span>
-              </td>
-              <td class="cell-subject">{{ log.subject }}</td>
               <td class="cell-message">{{ log.message }}</td>
             </tr>
           </tbody>

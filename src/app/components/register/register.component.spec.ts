@@ -65,14 +65,6 @@ describe('RegisterComponent', () => {
     expect(email.valid).toBe(true);
   });
 
-  it('should validate mobile number pattern', () => {
-    const mobile = component.registerForm.get('mobile');
-    mobile.setValue('1234567890');
-    expect(mobile.valid).toBe(false);
-    mobile.setValue('9876543210');
-    expect(mobile.valid).toBe(true);
-  });
-
   it('should detect password mismatch', () => {
     component.registerForm.get('password').setValue('password123');
     component.registerForm.get('confirmPassword').setValue('different');

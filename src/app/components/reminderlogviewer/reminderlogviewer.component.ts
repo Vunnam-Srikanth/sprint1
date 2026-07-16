@@ -1,19 +1,21 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
-import { AbstractControl, FormBuilder, FormGroup, ValidationErrors, Validators } from '@angular/forms';
+import { FormBuilder, FormGroup } from '@angular/forms';
+import { HttpClient } from '@angular/common/http';
 import { Subject } from 'rxjs';
-import { takeUntil } from 'rxjs/operators';
+import { catchError, takeUntil } from 'rxjs/operators';
 
 import { AuthService } from '../../services/auth.service';
-import { ReminderChannel, ReminderLog, ReminderStatus } from '../../models/reminder.model';
+import { environment } from '../../../environments/environment';
+import { ReminderLog, ReminderStatus } from '../../models/reminder.model';
 
-const MOCK_LOGS: ReminderLog[] = [
-  { id: 1, timestamp: Date.now() - 86400000 * 2, recipient: 'john@example.com', channel: 'email', status: 'delivered', subject: 'Bill Payment Reminder', message: 'Your electricity bill of $120.50 is due on 2026-07-20.' },
-  { id: 2, timestamp: Date.now() - 86400000, recipient: '+15551234567', channel: 'sms', status: 'delivered', subject: 'Bill Payment Reminder', message: 'Your water bill of $45.00 is due tomorrow.' },
-  { id: 3, timestamp: Date.now() - 43200000, recipient: 'jane@example.com', channel: 'email', status: 'sent', subject: 'Payment Confirmation', message: 'Your payment of $250.00 has been processed successfully.' },
-  { id: 4, timestamp: Date.now() - 3600000, recipient: '+15559876543', channel: 'sms', status: 'failed', subject: 'Payment Overdue', message: 'Your internet bill is overdue. Please pay immediately.' },
-  { id: 5, timestamp: Date.now() - 1800000, recipient: 'admin@paypilot.local', channel: 'both', status: 'delivered', subject: 'Weekly Summary', message: 'Your weekly payment summary is ready. 3 bills paid, 1 pending.' },
-  { id: 6, timestamp: Date.now() - 900000, recipient: 'user@example.com', channel: 'email', status: 'scheduled', subject: 'Upcoming Payment', message: 'Your phone bill of $65.00 is scheduled for payment on 2026-07-18.' },
-];
+/** Shape returned by the backend reminder-logs endpoint. */
+interface BackendReminderLog {
+  id: number;
+  message: string;
+  userId?: number;
+  billId?: number;
+  logDate?: string;
+}
 
 @Component({
   selector: 'app-reminderlogviewer',
@@ -32,10 +34,12 @@ export class ReminderlogviewerComponent implements OnInit, OnDestroy {
 
   statusOptions: ReminderStatus[] = ['sent', 'delivered', 'failed', 'scheduled'];
 
+  private readonly apiBase = environment.apiBaseUrl;
   private destroy$ = new Subject<void>();
 
   constructor(
     private fb: FormBuilder,
+    private http: HttpClient,
     private authService: AuthService
   ) {
     this.filterForm = this.fb.group({
@@ -67,12 +71,36 @@ export class ReminderlogviewerComponent implements OnInit, OnDestroy {
     this.errorMessage = '';
     this.successMessage = '';
 
-    setTimeout(() => {
-      this.logs = [...MOCK_LOGS];
-      this.applyFilters();
+    const user = this.authService.currentUser;
+    if (!user || user.id == null) {
       this.isLoading = false;
-      this.successMessage = `Loaded ${this.logs.length} reminder logs.`;
-    }, 600);
+      this.errorMessage = 'Please sign in to view your reminder logs.';
+      this.logs = [];
+      this.filteredLogs = [];
+      return;
+    }
+
+    this.http
+      .get<BackendReminderLog[]>(`${this.apiBase}/reminder-logs/user/${user.id}`)
+      .pipe(
+        takeUntil(this.destroy$),
+        catchError(() => {
+          this.errorMessage = 'Could not load your reminder logs.';
+          return [];
+        })
+      )
+      .subscribe((data) => {
+        this.logs = (data || []).map((log) => ({
+          id: log.id,
+          timestamp: log.logDate ? new Date(log.logDate).getTime() : Date.now(),
+          message: log.message || '',
+          userId: log.userId,
+          billId: log.billId,
+        }));
+        this.applyFilters();
+        this.isLoading = false;
+        this.successMessage = `Loaded ${this.logs.length} reminder logs.`;
+      });
   }
 
   applyFilters(): void {
@@ -117,33 +145,5 @@ export class ReminderlogviewerComponent implements OnInit, OnDestroy {
       hour: '2-digit',
       minute: '2-digit',
     });
-  }
-
-  getStatusClass(status: ReminderStatus): string {
-    switch (status) {
-      case 'delivered':
-        return 'status-delivered';
-      case 'sent':
-        return 'status-sent';
-      case 'failed':
-        return 'status-failed';
-      case 'scheduled':
-        return 'status-scheduled';
-      default:
-        return '';
-    }
-  }
-
-  getChannelIcon(channel: ReminderChannel): string {
-    switch (channel) {
-      case 'email':
-        return '&#9993;';
-      case 'sms':
-        return '&#9742;';
-      case 'both':
-        return '&#9993;&#9742;';
-      default:
-        return '';
-    }
   }
 }

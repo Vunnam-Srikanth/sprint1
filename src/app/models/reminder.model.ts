@@ -4,12 +4,15 @@ export type ReminderFrequency = 'daily' | 'weekly' | 'biweekly' | 'monthly';
 
 export interface ReminderLog {
   id: number;
+  /** Epoch millis derived from the backend logDate. */
   timestamp: number;
-  recipient: string;
-  channel: ReminderChannel;
-  status: ReminderStatus;
+  recipient?: string;
+  channel?: ReminderChannel;
+  status?: ReminderStatus;
   message: string;
-  subject: string;
+  subject?: string;
+  userId?: number;
+  billId?: number;
 }
 
 export interface ReminderSettings {
