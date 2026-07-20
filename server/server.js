@@ -12,7 +12,7 @@
  * fine; use a shared store (e.g. Redis) if you run multiple instances.
  */
 
-require('dotenv').config();
+require('dotenv').config({ path: require('path').resolve(__dirname, '.env') });
 
 const express = require('express');
 const cors = require('cors');
@@ -44,7 +44,15 @@ app.use(
 // ---------------------------------------------------------------------------
 // Email transport
 // ---------------------------------------------------------------------------
-const smtpConfigured = !!(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
+const smtpPlaceholder = (v) => !v || String(v).includes('REPLACE_WITH');
+const smtpConfigured = !!(
+  process.env.SMTP_HOST &&
+  process.env.SMTP_USER &&
+  process.env.SMTP_PASS &&
+  !smtpPlaceholder(process.env.SMTP_HOST) &&
+  !smtpPlaceholder(process.env.SMTP_USER) &&
+  !smtpPlaceholder(process.env.SMTP_PASS)
+);
 
 let transporter = null;
 if (smtpConfigured) {

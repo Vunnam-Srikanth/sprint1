@@ -1,4 +1,10 @@
 {
+  "/api/otp": {
+    "target": "http://localhost:3000",
+    "secure": false,
+    "changeOrigin": true,
+    "logLevel": "debug"
+  },
   "/api": {
     "target": "http://localhost:9010",
     "secure": false,

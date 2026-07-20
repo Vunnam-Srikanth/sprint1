@@ -36,6 +36,7 @@ export class EditBillComponent implements OnInit, OnDestroy {
   loadError: string | null = null;
   errorMessage: string | null = null;
   successMessage: string | null = null;
+  isPaid = false;
 
   private readonly destroy$ = new Subject<void>();
 
@@ -97,6 +98,12 @@ export class EditBillComponent implements OnInit, OnDestroy {
         }),
       )
       .subscribe((bill) => {
+        this.isPaid = bill.status === BillStatus.Paid;
+        if (this.isPaid) {
+          this.isLoading = false;
+          this.router.navigate(['/bills', bill.id]);
+          return;
+        }
         this.billForm.patchValue({
           name: bill.name,
           payee: bill.payee,

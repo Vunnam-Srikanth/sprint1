@@ -65,7 +65,7 @@
         </div>
         <div class="detail-item">
           <dt>Account Number</dt>
-          <dd>{{ bill.accountNumber || 'â€”' }}</dd>
+          <dd>{{ maskAccountNumber(bill.accountNumber) }}</dd>
         </div>
         <div class="detail-item">
           <dt>Created</dt>
@@ -110,7 +110,7 @@
           type="button"
           class="btn btn-primary"
           (click)="edit()"
-          [disabled]="isProcessing"
+          [disabled]="isProcessing || bill.status === BillStatus.Paid"
           [attr.aria-label]="'Edit bill'"
         >
           Edit

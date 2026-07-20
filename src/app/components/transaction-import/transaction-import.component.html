@@ -1,0 +1,140 @@
+<section class="importer">
+  <header class="importer__header">
+    <div>
+      <h1>Import Transactions</h1>
+      <p>Upload a CSV export of bank/enterprise transactions. Records are validated, de-duplicated and mapped into PayPilot bills.</p>
+    </div>
+    <button type="button" class="ghost-btn" (click)="goToBills()">Back to Bills</button>
+  </header>
+
+  <div class="importer__body">
+    <article class="panel upload-panel">
+      <h2>1. Upload file</h2>
+      <label class="dropzone" [class.disabled]="isParsing || isImporting">
+        <input type="file" accept=".csv,text/csv" (change)="onFileSelected($event)" [disabled]="isParsing || isImporting">
+        <span class="dropzone__icon" aria-hidden="true">&#8682;</span>
+        <span class="dropzone__title">{{ fileName || 'Choose a CSV file' }}</span>
+        <span class="dropzone__hint">Expected columns: ID, Name, Payee, Category, Amount, Due Date, Status</span>
+      </label>
+
+      <p class="format-note">
+        <strong>Accepted categories:</strong> UTILITIES, RENT, INSURANCE, SUBSCRIPTION, CREDIT_CARD, LOAN, TELECOM, OTHER<br>
+        <strong>Accepted statuses:</strong> PENDING, PAID, OVERDUE
+      </p>
+    </article>
+
+    <article class="panel result-panel" *ngIf="isParsing">
+      <p class="muted">Parsing and validating file&hellip;</p>
+    </article>
+
+    <article class="panel result-panel" *ngIf="!isParsing && preview">
+      <h2>2. Validation summary</h2>
+
+      <div class="stat-row">
+        <div class="stat">
+          <span class="stat__value">{{ preview.total }}</span>
+          <span class="stat__label">Rows</span>
+        </div>
+        <div class="stat ok">
+          <span class="stat__value">{{ validCount }}</span>
+          <span class="stat__label">Valid</span>
+        </div>
+        <div class="stat bad">
+          <span class="stat__value">{{ invalidCount }}</span>
+          <span class="stat__label">Invalid</span>
+        </div>
+        <div class="stat warn" *ngIf="preview.duplicateIds.length">
+          <span class="stat__value">{{ preview.duplicateIds.length }}</span>
+          <span class="stat__label">Existing</span>
+        </div>
+      </div>
+
+      <label class="toggle" *ngIf="preview.duplicateIds.length">
+        <input type="checkbox" [(ngModel)]="skipDuplicates">
+        <span>Skip records that already exist (upsert otherwise)</span>
+      </label>
+
+      <div class="alert error" *ngIf="errorMessage">{{ errorMessage }}</div>
+
+      <div class="table-wrap">
+        <table class="txn-table">
+          <thead>
+            <tr>
+              <th>Row</th>
+              <th>ID</th>
+              <th>Name</th>
+              <th>Payee</th>
+              <th>Category</th>
+              <th class="num">Amount</th>
+              <th>Due Date</th>
+              <th>Status</th>
+              <th>Checks</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let row of preview.valid; trackBy: trackByLine" class="row-valid">
+              <td>{{ row.line }}</td>
+              <td>{{ row.preview.id }}</td>
+              <td>{{ row.preview.name }}</td>
+              <td>{{ row.preview.payee }}</td>
+              <td>{{ row.preview.category }}</td>
+              <td class="num">{{ formatAmount(row.preview.amount) }}</td>
+              <td>{{ row.preview.dueDate }}</td>
+              <td>{{ row.preview.status }}</td>
+              <td>
+                <span class="badge dup" *ngIf="preview.duplicateIds.includes(row.preview.id)">exists</span>
+                <span class="badge ok">ok</span>
+              </td>
+            </tr>
+            <tr *ngFor="let row of preview.invalid; trackBy: trackByLine" class="row-invalid">
+              <td>{{ row.line }}</td>
+              <td>{{ row.preview.id }}</td>
+              <td>{{ row.preview.name }}</td>
+              <td>{{ row.preview.payee }}</td>
+              <td>{{ row.preview.category }}</td>
+              <td class="num">{{ row.preview.amount }}</td>
+              <td>{{ row.preview.dueDate }}</td>
+              <td>{{ row.preview.status }}</td>
+              <td>
+                <span class="badge bad" title="{{ row.errors.join(' | ') }}">&#9888;</span>
+              </td>
+            </tr>
+            <tr *ngIf="preview.total === 0">
+              <td colspan="9" class="empty">No rows found in the file.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <details *ngIf="invalidCount" class="errors-detail">
+        <summary>{{ invalidCount }} row(s) with errors</summary>
+        <ul>
+          <li *ngFor="let row of preview.invalid; trackBy: trackByLine">
+            <strong>Row {{ row.line }}:</strong> {{ row.errors.join(' ') }}
+          </li>
+        </ul>
+      </details>
+
+      <div class="actions">
+        <button type="button" class="primary-btn" [disabled]="isImporting || wouldImport === 0" (click)="runImport()">
+          {{ isImporting ? 'Importing…' : ('Import ' + wouldImport + ' transaction(s)') }}
+        </button>
+        <button type="button" class="ghost-btn" [disabled]="isImporting" (click)="reset()">Clear</button>
+      </div>
+    </article>
+
+    <article class="panel result-panel" *ngIf="result">
+      <h2>3. Import result</h2>
+      <div class="stat-row">
+        <div class="stat ok"><span class="stat__value">{{ result.created }}</span><span class="stat__label">Created</span></div>
+        <div class="stat warn"><span class="stat__value">{{ result.updated }}</span><span class="stat__label">Updated</span></div>
+        <div class="stat muted"><span class="stat__value">{{ result.skipped }}</span><span class="stat__label">Skipped</span></div>
+        <div class="stat bad"><span class="stat__value">{{ result.failed }}</span><span class="stat__label">Failed</span></div>
+      </div>
+      <div class="actions">
+        <button type="button" class="primary-btn" (click)="goToBills()">View Bills</button>
+        <button type="button" class="ghost-btn" (click)="reset()">Import another file</button>
+      </div>
+    </article>
+  </div>
+</section>

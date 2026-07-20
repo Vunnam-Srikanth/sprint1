@@ -227,6 +227,41 @@ export class InvoicesComponent implements OnInit, OnDestroy {
       });
   }
 
+  downloadInvoice(invoice: Invoice): void {
+    const rows: string[] = [];
+    rows.push(`Invoice Number,${invoice.number}`);
+    rows.push(`Client,${invoice.clientName}`);
+    rows.push(`Email,${invoice.clientEmail}`);
+    rows.push(`Amount,${invoice.currency} ${this.formatCurrency(invoice.amount)}`);
+    rows.push(`Status,${this.statusLabels[invoice.status]}`);
+    rows.push(`Issued,${this.formatDate(invoice.issuedAt)}`);
+    rows.push(`Due Date,${this.formatDate(invoice.dueDate)}`);
+    if (invoice.paidAt) {
+      rows.push(`Paid On,${this.formatDate(invoice.paidAt)}`);
+    }
+    if (invoice.notes) {
+      rows.push(`Notes,${invoice.notes}`);
+    }
+
+    rows.push('');
+    rows.push('Item Description,Quantity,Unit Price,Total');
+    (invoice.items || []).forEach((item) => {
+      rows.push(
+        `${item.description},${item.quantity},${this.formatCurrency(item.unitPrice)},${this.formatCurrency(item.quantity * item.unitPrice)}`
+      );
+    });
+
+    const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `invoice-${invoice.number || invoice.id}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  }
+
   get items(): FormGroup[] {
     const arr = this.createForm.get('items') as any;
     return arr ? arr.controls : [];

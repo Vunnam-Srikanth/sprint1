@@ -24,6 +24,7 @@ import { NotificationpopupComponent } from './components/notificationpopup/notif
 import { InvoicesComponent } from './components/invoices/invoices.component';
 import { PaymentsComponent } from './components/payments/payments.component';
 import { MakePaymentComponent } from './components/make-payment/make-payment.component';
+import { TransactionImportComponent } from './components/transaction-import/transaction-import.component';
 
 const routes: Routes = [
   { path: '', redirectTo: 'login', pathMatch: 'full' },
@@ -43,6 +44,7 @@ const routes: Routes = [
   { path: 'invoices', component: InvoicesComponent },
   { path: 'payments', component: PaymentsComponent },
   { path: 'payments/make', component: MakePaymentComponent },
+  { path: 'bills/import', component: TransactionImportComponent },
   { path: 'profile', component: ProfileComponent },
   { path: 'payments/manager', component: PaymentmanagerComponent },
   { path: 'payments/scheduled', component: ScheduledpaymentmanagerComponent },

@@ -260,6 +260,12 @@ export class PaymentHistoryComponent implements OnInit, OnDestroy {
     return isNaN(d.getTime()) ? iso : d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
   }
 
+  maskAccountNumber(accountNumber: string | undefined | null): string {
+    if (!accountNumber) return '—';
+    const visible = accountNumber.slice(-4);
+    return '*'.repeat(Math.max(0, accountNumber.length - 4)) + visible;
+  }
+
   trackById(_index: number, bill: Bill): string {
     return bill.id;
   }

@@ -30,6 +30,7 @@ import { NotificationpopupComponent } from './components/notificationpopup/notif
 import { InvoicesComponent } from './components/invoices/invoices.component';
 import { PaymentsComponent } from './components/payments/payments.component';
 import { MakePaymentComponent } from './components/make-payment/make-payment.component';
+import { TransactionImportComponent } from './components/transaction-import/transaction-import.component';
 
 @NgModule({
   declarations: [
@@ -58,6 +59,7 @@ import { MakePaymentComponent } from './components/make-payment/make-payment.com
     InvoicesComponent,
     PaymentsComponent,
     MakePaymentComponent,
+    TransactionImportComponent,
   ],
   imports: [
     BrowserModule,

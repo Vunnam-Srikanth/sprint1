@@ -141,7 +141,7 @@
                     <span [class]="statusClass(bill.status)">{{ statusLabels[bill.status] }}</span>
                   </td>
                   <td class="actions-col">
-                    <button type="button" class="pp-btn pp-btn-ghost pp-btn-sm" (click)="edit(bill, $event)" [attr.aria-label]="'Edit ' + bill.name">Edit</button>
+                    <button type="button" class="pp-btn pp-btn-ghost pp-btn-sm" (click)="edit(bill, $event)" [disabled]="bill.status === BillStatus.Paid" [attr.aria-label]="'Edit ' + bill.name">Edit</button>
                   </td>
                 </tr>
               </tbody>

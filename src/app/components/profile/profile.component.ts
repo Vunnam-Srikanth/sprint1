@@ -126,6 +126,12 @@ export class ProfileComponent implements OnInit, OnDestroy {
     ).subscribe();
   }
 
+  maskAccountNumber(accountNumber: string | undefined | null): string {
+    if (!accountNumber) return '—';
+    const visible = accountNumber.slice(-4);
+    return '*'.repeat(Math.max(0, accountNumber.length - 4)) + visible;
+  }
+
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();

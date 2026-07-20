@@ -143,6 +143,7 @@
             <td><span [class]="statusBadgeClass(inv.status)">{{ statusLabels[inv.status] }}</span></td>
             <td class="actions-col">
               <button class="pp-btn pp-btn-ghost pp-btn-sm" (click)="$event.stopPropagation();viewDetail(inv)">View</button>
+              <button class="pp-btn pp-btn-ghost pp-btn-sm" (click)="$event.stopPropagation();downloadInvoice(inv)">Download</button>
               <button class="pp-btn pp-btn-primary pp-btn-sm" (click)="$event.stopPropagation();markPaid(inv)" *ngIf="inv.status !== 'PAID' && inv.status !== 'CANCELLED'">Mark Paid</button>
               <button class="pp-btn pp-btn-danger pp-btn-sm" (click)="$event.stopPropagation();deleteInvoice(inv)">Delete</button>
             </td>
@@ -217,6 +218,7 @@
       </div>
       <div class="modal-actions">
         <button class="pp-btn pp-btn-primary" (click)="markPaid(selectedInvoice)" *ngIf="selectedInvoice.status !== 'PAID' && selectedInvoice.status !== 'CANCELLED'">Mark as Paid</button>
+        <button class="pp-btn pp-btn-ghost" type="button" (click)="downloadInvoice(selectedInvoice)">Download</button>
         <button class="pp-btn pp-btn-ghost" type="button" (click)="closeDetail()">Close</button>
       </div>
     </div>

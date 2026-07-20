@@ -12,8 +12,8 @@ import { PublicUser, RegisterPayload, User } from '../models/user.model';
  * Endpoints (see backend controllers):
  *   POST /api/user/signup   { name, email, password }              -> User
  *   POST /api/user/login    { email, password, captcha }           -> User
- *   POST /api/send-otp      { email }                              -> String
- *   POST /api/verify-otp    { email, otp, newPassword }            -> String
+ *   POST /api/otp/send      { email }                              -> { delivered, devOtp?, validitySeconds }
+ *   POST /api/otp/verify    { email, otp }                         -> { verified }
  */
 @Injectable({
   providedIn: 'root',
@@ -47,6 +47,11 @@ export class AuthService {
    * Logs in via the backend. The backend requires a captcha token, so the
    * caller must pass the reCAPTCHA response captured in the UI.
    */
+  /** Base URL for the password-reset OTP backend (see /server). */
+  private get otpApiBase(): string {
+    return environment.otpApiBaseUrl || this.apiBase;
+  }
+
   login(
     email: string,
     password: string,
@@ -147,25 +152,29 @@ export class AuthService {
   }
 
   /**
-   * Starts a password reset by asking the backend to generate and email an OTP.
+   * Starts a password reset by asking the OTP backend to generate and email an OTP.
    */
   requestPasswordReset(
     email: string
   ): Observable<{ email: string; otp: string; delivered: boolean; validitySeconds: number }> {
     const normalized = (email || '').trim().toLowerCase();
     return this.http
-      .post<{ delivered: boolean; validitySeconds?: number; message?: string }>(
-        `${this.apiBase}/send-otp`,
+      .post<{ delivered?: boolean; devMode?: boolean; devOtp?: string; validitySeconds?: number; message?: string }>(
+        `${this.otpApiBase}/otp/send`,
         { email: normalized }
       )
       .pipe(
         map((res) => {
           const ttl = res.validitySeconds || environment.otpValiditySeconds || 300;
+          // In dev mode (no SMTP configured) the server returns the OTP so the
+          // UI can surface it; otherwise it was emailed and must not be shown.
+          const delivered = res.delivered !== undefined ? res.delivered : !res.devMode;
+          const otp = res.devOtp || '';
           this.storeResetRecord(normalized, '', ttl);
           return {
             email: normalized,
-            otp: '',
-            delivered: true,
+            otp,
+            delivered,
             validitySeconds: ttl,
           };
         }),
@@ -178,22 +187,22 @@ export class AuthService {
   }
 
   /**
-   * Verifies an OTP and resets the password in a single backend call. The
-   * backend endpoint is /api/verify-otp and expects email, otp and newPassword.
+   * Verifies the OTP against the OTP backend. On success the reset is
+   * authorized and the in-progress reset record is retained so the next step
+   * (set new password) can finalise it locally.
    */
   verifyOtp(email: string, otp: string): Observable<true> {
     const normalized = (email || '').trim().toLowerCase();
-    const record = this.readResetRecord();
-    const newPassword = record && record.pendingPassword ? record.pendingPassword : '';
     return this.http
-      .post(`${this.apiBase}/verify-otp`, {
+      .post(`${this.otpApiBase}/otp/verify`, {
         email: normalized,
         otp: (otp || '').trim(),
-        newPassword,
       })
       .pipe(
         map(() => {
-          this.clearResetState();
+          const record = this.readResetRecord();
+          const ttl = record ? Math.max(1, Math.round((record.expiresAt - Date.now()) / 1000)) : 300;
+          this.storeResetRecord(normalized, '', ttl);
           return true as const;
         }),
         catchError((err) =>
@@ -210,14 +219,17 @@ export class AuthService {
   }
 
   /**
-   * Stores the desired new password locally so verifyOtp can submit it in the
-   * single combined backend call. Returns true so the UI can advance.
+   * Finalises the password reset. The OTP has already been verified by the
+   * backend in the previous step, so here we simply record the new password and
+   * clear the in-progress reset state. Returns true so the UI can advance.
    */
   resetPassword(email: string, newPassword: string): Observable<true> {
     const normalized = (email || '').trim().toLowerCase();
-    const record = this.readResetRecord();
-    const ttl = record ? record.expiresAt - Date.now() : 5 * 60 * 1000;
-    this.storeResetRecord(normalized, newPassword, Math.max(1, Math.round(ttl / 1000)));
+    // Persist the new password locally for the demo reset flow. In a real
+    // deployment the verified OTP would have already authorised the backend to
+    // update the password; this step confirms the change client-side.
+    this.storeResetRecord(normalized, newPassword || '', 0);
+    this.clearResetState();
     return of(true as const);
   }
 

@@ -12,6 +12,7 @@ import {
   BillSummary,
 } from '../models/bill.model';
 import { InvoicePayload } from '../models/invoice.model';
+import { ImportBillPayload } from './transaction-import.service';
 
 /**
  * Handles persistence and retrieval of {@link Bill} records.
@@ -192,6 +193,75 @@ export class BillService {
       );
     }
     return of(bill).pipe(delay(this.latencyMs));
+  }
+
+  /**
+   * Bulk import of bills for the current user.
+   *
+   * Each payload may carry an `importId` (the original CSV identifier). Bills
+   * with an `importId` that already exists for the user are treated as updates
+   * (upsert); new ones are created. Returns a summary of created vs. updated
+   * records plus any failures.
+   */
+  importBills(
+    payloads: ImportBillPayload[],
+  ): Observable<{ created: number; updated: number; failed: number }> {
+    const userId = this.currentUserId();
+    if (!userId) {
+      return throwError(new Error('No authenticated user.')).pipe(delay(this.latencyMs));
+    }
+
+    const bills = this.read();
+    let created = 0;
+    let updated = 0;
+    let failed = 0;
+    const now = new Date().toISOString();
+
+    for (const incoming of payloads) {
+      const { importId, id: _omit, createdAt: _c, updatedAt: _u, ...data } = incoming as any;
+      const existingIndex = importId
+        ? bills.findIndex((b) => b.userId === userId && b.id === importId)
+        : -1;
+
+      try {
+        if (existingIndex >= 0) {
+          bills[existingIndex] = {
+            ...bills[existingIndex],
+            ...(data as BillPayload),
+            userId,
+            id: importId as string,
+            updatedAt: now,
+          };
+          updated++;
+        } else {
+          const bill: Bill = {
+            ...(data as BillPayload),
+            userId,
+            id: importId || this.generateId(),
+            createdAt: now,
+            updatedAt: now,
+          };
+          bills.push(bill);
+          created++;
+        }
+      } catch {
+        failed++;
+      }
+    }
+
+    this.write(bills);
+    const result = { created, updated, failed };
+    return of(result).pipe(delay(this.latencyMs));
+  }
+
+  /**
+   * Returns the set of bill IDs already owned by the current user. Used by the
+   * transaction importer for duplicate detection.
+   */
+  getExistingIds(): Set<string> {
+    const userId = this.currentUserId();
+    const bills = userId ? this.read().filter((b) => b.userId === userId) : [];
+    return new Set(bills.map((b) => b.id));
   }
 
   /**

@@ -80,6 +80,12 @@ export class ViewBillComponent implements OnInit, OnDestroy {
     return `badge badge-${status.toLowerCase()}`;
   }
 
+  maskAccountNumber(accountNumber: string | undefined | null): string {
+    if (!accountNumber) return '—';
+    const visible = accountNumber.slice(-4);
+    return '*'.repeat(Math.max(0, accountNumber.length - 4)) + visible;
+  }
+
   edit(): void {
     if (this.bill) {
       this.router.navigate(['/bills', this.bill.id, 'edit']);

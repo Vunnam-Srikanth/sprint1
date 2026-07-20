@@ -6,7 +6,7 @@ import { catchError, takeUntil } from 'rxjs/operators';
 
 import { AuthService } from '../../services/auth.service';
 import { environment } from '../../../environments/environment';
-import { ReminderLog, ReminderStatus } from '../../models/reminder.model';
+import { ReminderLog, ReminderStatus, ReminderChannel } from '../../models/reminder.model';
 
 /** Shape returned by the backend reminder-logs endpoint. */
 interface BackendReminderLog {
@@ -64,6 +64,32 @@ export class ReminderlogviewerComponent implements OnInit, OnDestroy {
 
   trackByLogId(_index: number, log: ReminderLog): number {
     return log.id;
+  }
+
+  getStatusClass(status?: ReminderStatus): string {
+    switch (status) {
+      case 'delivered':
+        return 'status-delivered';
+      case 'failed':
+        return 'status-failed';
+      case 'scheduled':
+        return 'status-scheduled';
+      case 'sent':
+      default:
+        return 'status-sent';
+    }
+  }
+
+  getChannelIcon(channel?: ReminderChannel): string {
+    switch (channel) {
+      case 'sms':
+        return '&#9742;';
+      case 'both':
+        return '&#9993;&#9742;';
+      case 'email':
+      default:
+        return '&#9993;';
+    }
   }
 
   loadLogs(): void {

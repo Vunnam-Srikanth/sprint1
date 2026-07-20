@@ -76,7 +76,7 @@
             <input
               id="bankAccountNumber"
               type="text"
-              [value]="user.bankAccountNumber || '—'"
+              [value]="maskAccountNumber(user.bankAccountNumber)"
               placeholder="Bank account number"
               readonly
               aria-describedby="accountHelp">
