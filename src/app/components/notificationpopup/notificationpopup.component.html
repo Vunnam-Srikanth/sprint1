@@ -1,0 +1,27 @@
+<div
+  *ngIf="visible"
+  class="notification"
+  [class.notification-success]="type === 'success'"
+  [class.notification-error]="type === 'error'"
+  [class.notification-warning]="type === 'warning'"
+  [class.notification-info]="type === 'info'"
+  role="alert"
+  [attr.aria-live]="ariaLive"
+  aria-atomic="true">
+
+  <div class="notification-icon" aria-hidden="true">
+    {{ notificationIcon }}
+  </div>
+
+  <div class="notification-content">
+    <p class="notification-message">{{ message }}</p>
+  </div>
+
+  <button
+    type="button"
+    class="notification-close"
+    (click)="onClose()"
+    aria-label="Dismiss notification">
+    &times;
+  </button>
+</div>

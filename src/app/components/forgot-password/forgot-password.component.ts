@@ -1,0 +1,77 @@
+import { Component, OnDestroy, OnInit } from '@angular/core';
+import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { Router } from '@angular/router';
+import { Observable, Subject, of } from 'rxjs';
+import { takeUntil } from 'rxjs/operators';
+
+import { AuthService } from '../../services/auth.service';
+import { environment } from '../../../environments/environment';
+
+@Component({
+  selector: 'app-forgot-password',
+  templateUrl: './forgot-password.component.html',
+  styleUrls: ['./forgot-password.component.css'],
+})
+export class ForgotPasswordComponent implements OnInit, OnDestroy {
+  forgotForm: FormGroup;
+  isSubmitting = false;
+  errorMessage = '';
+  successMessage = '';
+  infoMessage = '';
+  private destroy$ = new Subject<void>();
+
+  constructor(private fb: FormBuilder, private router: Router, private authService: AuthService) {
+    this.forgotForm = this.fb.group({
+      email: ['', [Validators.required, Validators.email]],
+    });
+  }
+
+  ngOnInit(): void {
+    if (environment.recaptchaSiteKey) {
+      // Recaptcha container is in the template if needed.
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
+  }
+
+  get emailControl() {
+    return this.forgotForm.get('email');
+  }
+
+  submit(): void {
+    this.errorMessage = '';
+    this.successMessage = '';
+    this.infoMessage = '';
+
+    if (this.forgotForm.invalid) {
+      this.forgotForm.markAllAsTouched();
+      return;
+    }
+
+    this.isSubmitting = true;
+    const email = this.forgotForm.value.email;
+
+    this.authService
+      .requestPasswordReset(email)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: ({ otp, delivered, validitySeconds }) => {
+          this.isSubmitting = false;
+          if (delivered) {
+            this.successMessage = `A one-time password has been sent to ${email}. It is valid for ${validitySeconds} seconds. Please check your inbox (and spam folder).`;
+          } else {
+            this.infoMessage = `Email delivery is not configured, so the OTP is shown here (demo mode). It is valid for ${validitySeconds} seconds.`;
+            this.successMessage = `Demo OTP: ${otp}`;
+          }
+          this.router.navigate(['/verify-otp']);
+        },
+        error: err => {
+          this.isSubmitting = false;
+          this.errorMessage = err && err.message ? err.message : 'Unable to process the request. Please try again.';
+        },
+      });
+  }
+}

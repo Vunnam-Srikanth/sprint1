@@ -1,0 +1,146 @@
+<main class="page" *ngIf="viewState === 'ready' && user; else loadingOrError">
+  <div class="container">
+    <header class="page-header">
+      <div>
+        <h1>My Profile</h1>
+        <p>Manage your PayPilot account and banking details.</p>
+      </div>
+      <button *ngIf="!editMode" type="button" class="btn btn-primary" (click)="enableEdit()" aria-label="Edit profile">
+        Edit Profile
+      </button>
+    </header>
+
+    <div class="alert success" *ngIf="successMessage" role="status" aria-live="polite">
+      {{ successMessage }}
+    </div>
+
+    <div class="alert error" *ngIf="errorMessage" role="alert" aria-live="assertive">
+      {{ errorMessage }}
+    </div>
+
+    <section class="profile-card">
+      <div class="profile-identity">
+        <div class="avatar-lg" aria-hidden="true">
+          {{ (user.name || user.email || '?').charAt(0) | uppercase }}
+        </div>
+        <div>
+          <h2>{{ user.name }}</h2>
+          <span class="username">&#64;{{ user.email }}</span>
+        </div>
+      </div>
+
+      <form [formGroup]="profileForm" (ngSubmit)="save()" novalidate>
+        <div class="grid">
+          <div class="form-group">
+            <label for="name">Full Name</label>
+            <input
+              id="name"
+              type="text"
+              formControlName="name"
+              placeholder="Full name"
+              [attr.aria-invalid]="controls.name.invalid && controls.name.touched ? true : null"
+              aria-describedby="nameError">
+            <small id="nameError" class="error" *ngIf="controls.name.invalid && controls.name.touched">
+              Full name is required (min 2 characters).
+            </small>
+          </div>
+
+          <div class="form-group">
+            <label for="email">Email Address</label>
+            <input
+              id="email"
+              type="email"
+              [value]="user.email"
+              placeholder="Email address"
+              readonly
+              aria-describedby="emailHelp">
+            <small id="emailHelp" class="hint">Email is read-only.</small>
+          </div>
+
+          <div class="form-group">
+            <label for="panCardNumber">PAN Card Number</label>
+            <input
+              id="panCardNumber"
+              type="text"
+              formControlName="panCardNumber"
+              placeholder="ABCDE1234F"
+              [attr.aria-invalid]="controls.panCardNumber.invalid && controls.panCardNumber.touched ? true : null"
+              aria-describedby="panError">
+            <small id="panError" class="error" *ngIf="controls.panCardNumber.invalid && controls.panCardNumber.touched">
+              Use the format ABCDE1234F.
+            </small>
+          </div>
+
+          <div class="form-group">
+            <label for="bankAccountNumber">Bank Account Number</label>
+            <input
+              id="bankAccountNumber"
+              type="text"
+              [value]="user.bankAccountNumber || '—'"
+              placeholder="Bank account number"
+              readonly
+              aria-describedby="accountHelp">
+            <small id="accountHelp" class="hint">Your linked bank account number.</small>
+          </div>
+
+          <div class="form-group">
+            <label for="ifscCode">IFSC Code</label>
+            <input
+              id="ifscCode"
+              type="text"
+              formControlName="ifscCode"
+              placeholder="SBIN0001234"
+              [attr.aria-invalid]="controls.ifscCode.invalid && controls.ifscCode.touched ? true : null"
+              aria-describedby="ifscError">
+            <small id="ifscError" class="error" *ngIf="controls.ifscCode.invalid && controls.ifscCode.touched">
+              Use the format 4 letters + 0 + 6 characters.
+            </small>
+          </div>
+
+          <div class="form-group">
+            <label for="bankingPartner">Banking Partner</label>
+            <select
+              id="bankingPartner"
+              formControlName="bankingPartner"
+              [attr.aria-invalid]="controls.bankingPartner.invalid && controls.bankingPartner.touched ? true : null"
+              aria-describedby="partnerError">
+              <option value="" disabled>Select your bank</option>
+              <option *ngFor="let partner of ['State Bank of India','HDFC Bank','ICICI Bank','Axis Bank','Kotak Mahindra Bank','Punjab National Bank','Canara Bank','Union Bank of India','Bank of Baroda']" [value]="partner">{{ partner }}</option>
+            </select>
+            <small id="partnerError" class="error" *ngIf="controls.bankingPartner.invalid && controls.bankingPartner.touched">
+              Please select a banking partner.
+            </small>
+          </div>
+        </div>
+
+        <div class="actions" *ngIf="editMode">
+          <button type="button" class="btn btn-ghost" (click)="cancelEdit()" [disabled]="isSaving">
+            Cancel
+          </button>
+          <button type="submit" class="btn btn-primary" [disabled]="isSaving">
+            {{ isSaving ? 'Saving...' : 'Save Changes' }}
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+</main>
+
+<ng-template #loadingOrError>
+  <main class="page" *ngIf="viewState === 'loading'">
+    <div class="container">
+      <div class="loading-state" aria-live="polite" aria-label="Loading profile">
+        <div class="spinner" aria-hidden="true"></div>
+        <p>Loading profile...</p>
+      </div>
+    </div>
+  </main>
+
+  <main class="page" *ngIf="viewState === 'error'">
+    <div class="container">
+      <div class="error-state" role="alert">
+        <p>Unable to load profile. Please try again later.</p>
+      </div>
+    </div>
+  </main>
+</ng-template>

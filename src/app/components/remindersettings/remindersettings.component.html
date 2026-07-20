@@ -1,0 +1,110 @@
+<div class="settings-shell">
+  <div class="settings-card">
+    <header class="settings-header">
+      <h2>Reminder Settings</h2>
+      <p class="subtitle">Configure how and when PayPilot sends payment reminders</p>
+    </header>
+
+    <div class="alert error" *ngIf="errorMessage" role="alert">{{ errorMessage }}</div>
+    <div class="alert success" *ngIf="successMessage" role="status">{{ successMessage }}</div>
+
+    <form [formGroup]="settingsForm" (ngSubmit)="onSubmit()" novalidate>
+      <section class="settings-section" aria-labelledby="frequency-heading">
+        <h3 id="frequency-heading" class="section-title">Frequency</h3>
+        <div class="form-group">
+          <label for="frequency">Reminder Frequency</label>
+          <select id="frequency" formControlName="frequency" class="form-control">
+            <option *ngFor="let opt of frequencyOptions" [value]="opt.value">{{ opt.label }}</option>
+          </select>
+          <small class="error" *ngIf="f['frequency'].invalid && f['frequency'].touched">Please select a frequency.</small>
+        </div>
+      </section>
+
+      <section class="settings-section" aria-labelledby="channels-heading">
+        <h3 id="channels-heading" class="section-title">Channels</h3>
+        <div class="channel-group">
+          <label class="channel-checkbox">
+            <input type="checkbox" formControlName="channels" value="email" (change)="onChannelToggle('email', $event)">
+            <span class="checkmark"></span>
+            <span>Email</span>
+          </label>
+          <label class="channel-checkbox">
+            <input type="checkbox" formControlName="channels" value="sms" (change)="onChannelToggle('sms', $event)">
+            <span class="checkmark"></span>
+            <span>SMS</span>
+          </label>
+          <label class="channel-checkbox">
+            <input type="checkbox" formControlName="channels" value="both" (change)="onChannelToggle('both', $event)">
+            <span class="checkmark"></span>
+            <span>Both</span>
+          </label>
+        </div>
+        <small class="error" *ngIf="f['channels'].invalid && f['channels'].touched">Select at least one channel.</small>
+      </section>
+
+      <section class="settings-section" aria-labelledby="quiet-hours-heading">
+        <h3 id="quiet-hours-heading" class="section-title">Quiet Hours</h3>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="quietHoursStart">Start Time</label>
+            <input id="quietHoursStart" type="time" formControlName="quietHoursStart" class="form-control">
+            <small class="error" *ngIf="f['quietHoursStart'].invalid && f['quietHoursStart'].touched">Enter a valid time (HH:MM).</small>
+          </div>
+          <div class="form-group">
+            <label for="quietHoursEnd">End Time</label>
+            <input id="quietHoursEnd" type="time" formControlName="quietHoursEnd" class="form-control">
+            <small class="error" *ngIf="f['quietHoursEnd'].invalid && f['quietHoursEnd'].touched">Enter a valid time (HH:MM).</small>
+          </div>
+        </div>
+        <small class="error" *ngIf="quietHoursMismatch && (f['quietHoursStart'].touched || f['quietHoursEnd'].touched)">Start time must be before end time.</small>
+      </section>
+
+      <section class="settings-section" aria-labelledby="templates-heading">
+        <h3 id="templates-heading" class="section-title">Message Templates</h3>
+        <div class="form-group">
+          <label for="emailTemplate">Email Template</label>
+          <textarea id="emailTemplate" formControlName="emailTemplate" class="form-control textarea" rows="4" placeholder="Hello [name], your bill of [amount] is due on [dueDate]."></textarea>
+          <small class="hint">Supports: [name], [email], [amount], [dueDate]</small>
+          <small class="error" *ngIf="f['emailTemplate'].invalid && f['emailTemplate'].touched">Template must be at least 10 characters.</small>
+        </div>
+        <div class="form-group">
+          <label for="smsTemplate">SMS Template</label>
+          <textarea id="smsTemplate" formControlName="smsTemplate" class="form-control textarea" rows="3" placeholder="Hi [name], bill [amount] due [dueDate]."></textarea>
+          <small class="hint">Max 160 characters. Supports: [name], [amount], [dueDate]</small>
+          <small class="error" *ngIf="f['smsTemplate'].invalid && f['smsTemplate'].touched">Template must be 5-160 characters.</small>
+        </div>
+      </section>
+
+      <section class="settings-section" aria-labelledby="preview-heading">
+        <h3 id="preview-heading" class="section-title">Preview</h3>
+        <div class="preview-actions">
+          <button type="button" class="btn btn-outline" (click)="previewTemplate('email')">Preview Email</button>
+          <button type="button" class="btn btn-outline" (click)="previewTemplate('sms')">Preview SMS</button>
+        </div>
+        <div class="preview-box" *ngIf="previewContent" [attr.data-type]="previewType">
+          <div class="preview-header">
+            <span class="preview-label">{{ previewType === 'email' ? 'Email Preview' : 'SMS Preview' }}</span>
+            <button type="button" class="btn-close" (click)="closePreview()" aria-label="Close preview">&times;</button>
+          </div>
+          <p class="preview-text">{{ previewContent }}</p>
+        </div>
+      </section>
+
+      <section class="settings-section actions-section">
+        <div class="form-group checkbox-group">
+          <label class="channel-checkbox">
+            <input type="checkbox" formControlName="enabled">
+            <span class="checkmark"></span>
+            <span>Enable reminders</span>
+          </label>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary" [disabled]="isSubmitting">
+            {{ isSubmitting ? 'Saving...' : 'Save Settings' }}
+          </button>
+          <button type="button" class="btn btn-secondary" (click)="resetForm()">Reset</button>
+        </div>
+      </section>
+    </form>
+  </div>
+</div>

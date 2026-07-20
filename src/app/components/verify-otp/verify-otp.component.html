@@ -1,0 +1,51 @@
+﻿<main class="auth-shell">
+  <div class="auth-card">
+    <div class="spinner-overlay" *ngIf="isSubmitting" aria-hidden="true">
+      <span class="spinner"></span>
+    </div>
+
+    <header>
+      <h2>Verify OTP</h2>
+      <p *ngIf="email">Enter the 6-digit one-time password sent to <strong>{{ email }}</strong>.</p>
+    </header>
+
+    <div class="alert error" *ngIf="errorMessage" role="alert" aria-live="assertive">{{ errorMessage }}</div>
+    <div class="alert info" *ngIf="infoMessage" role="status" aria-live="polite">{{ infoMessage }}</div>
+    <div class="alert success" *ngIf="successMessage" role="status" aria-live="polite">{{ successMessage }}</div>
+
+    <div class="timer" [class.expired]="expired" aria-live="polite" aria-atomic="true">
+      <span *ngIf="!expired">Code expires in <strong>{{ secondsLeft }}s</strong></span>
+      <span *ngIf="expired">Code expired. Please resend a new OTP.</span>
+    </div>
+
+    <form [formGroup]="otpForm" (ngSubmit)="submit()" novalidate>
+      <div class="form-group">
+        <label for="otp">OTP</label>
+        <input
+          id="otp"
+          type="text"
+          inputmode="numeric"
+          maxlength="6"
+          formControlName="otp"
+          placeholder="Enter 6-digit code"
+          aria-required="true"
+          [attr.aria-invalid]="otpControl && otpControl.invalid && otpControl.touched"
+          [attr.aria-describedby]="otpControl && otpControl.invalid && otpControl.touched ? 'otp-error' : null"
+        >
+        <small id="otp-error" class="error" *ngIf="otpControl && otpControl.invalid && otpControl.touched" role="alert">
+          Enter the 6-digit numeric OTP.
+        </small>
+      </div>
+
+      <button type="submit" [disabled]="isSubmitting || expired" [attr.aria-busy]="isSubmitting">
+        {{ isSubmitting ? 'Verifying...' : 'Verify' }}
+      </button>
+
+      <div class="links">
+        <button type="button" class="link-btn" (click)="resendOtp()">Resend OTP</button>
+        <a routerLink="/forgot-password">Start over</a>
+      </div>
+    </form>
+  </div>
+</main>
+

@@ -1,0 +1,253 @@
+<main class="pp-page" aria-labelledby="make-payment-heading">
+  <div class="pp-container">
+    <header class="pp-page-header">
+      <div>
+        <h1 id="make-payment-heading">Make a Payment</h1>
+        <p>Securely pay your bills using PayPilot.</p>
+      </div>
+      <a routerLink="/payments" class="pp-btn pp-btn-ghost pp-btn-sm">Back to Payments</a>
+    </header>
+
+    <div class="pp-alert pp-alert-error" role="alert" *ngIf="billError">
+      <span aria-hidden="true">&#9888;</span>
+      {{ billError }}
+    </div>
+
+    <div class="pp-loading" *ngIf="isLoadingBill" role="status" aria-label="Loading bill details">
+      <span class="pp-spinner" aria-hidden="true"></span>
+      <p>Loading bill details…</p>
+    </div>
+
+    <div class="pp-payment-shell" *ngIf="bill && !isLoadingBill">
+      <!-- Step indicator -->
+      <ol class="pp-steps" aria-label="Payment progress">
+        <li [class.active]="step === PaymentStep.SelectMethod"
+            [class.done]="step !== PaymentStep.SelectMethod">
+          <span class="pp-steps-num">1</span>
+          <span class="pp-steps-label">Select Method</span>
+        </li>
+        <li [class.active]="step === PaymentStep.EnterDetails"
+            [class.done]="step === PaymentStep.Processing || step === PaymentStep.Confirmation">
+          <span class="pp-steps-num">2</span>
+          <span class="pp-steps-label">Enter Details</span>
+        </li>
+        <li [class.active]="step === PaymentStep.Processing"
+            [class.done]="step === PaymentStep.Confirmation">
+          <span class="pp-steps-num">3</span>
+          <span class="pp-steps-label">Processing</span>
+        </li>
+        <li [class.active]="step === PaymentStep.Confirmation">
+          <span class="pp-steps-num">4</span>
+          <span class="pp-steps-label">Confirmation</span>
+        </li>
+      </ol>
+
+      <!-- Bill summary -->
+      <section class="pp-card pp-bill-summary" aria-labelledby="bill-summary-title">
+        <h2 id="bill-summary-title" class="pp-visually-hidden">Bill Summary</h2>
+        <div class="pp-bill-head">
+          <div>
+            <h3 class="pp-bill-name">{{ bill.name }}</h3>
+            <span class="pp-bill-payee">{{ bill.payee }}</span>
+          </div>
+          <span class="pp-badge pp-badge-muted">Due {{ bill.dueDate | date:'mediumDate' }}</span>
+        </div>
+        <div class="pp-bill-amount">
+          <span class="pp-bill-amount-label">Total Due</span>
+          <span class="pp-bill-amount-value">{{ bill.amount | currency:'INR':'symbol':'1.2-2' }}</span>
+        </div>
+      </section>
+
+      <!-- STEP 1: Select method -->
+      <section class="pp-card pp-step-panel" *ngIf="step === PaymentStep.SelectMethod">
+        <h2 class="pp-step-title">Choose a payment method</h2>
+        <div class="pp-method-grid" role="group" aria-label="Payment methods">
+          <button type="button" class="pp-method"
+                  *ngFor="let m of paymentMethods"
+                  (click)="selectMethod(m.value)"
+                  [attr.aria-label]="'Pay with ' + m.label">
+            <span class="pp-method-icon" [attr.data-icon]="m.icon" aria-hidden="true"></span>
+            <span class="pp-method-label">{{ m.label }}</span>
+            <span class="pp-method-hint">{{ m.hint }}</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- STEP 2: Enter details -->
+      <form class="pp-card pp-step-panel" *ngIf="step === PaymentStep.EnterDetails"
+            [formGroup]="form" (ngSubmit)="submitPayment()" novalidate>
+        <div class="pp-step-head">
+          <h2 class="pp-step-title">
+            Pay with
+            {{ selectedMethod === PaymentMethod.Card ? 'Card' : '' }}
+            {{ selectedMethod === PaymentMethod.Upi ? 'UPI' : '' }}
+            {{ selectedMethod === PaymentMethod.Netbanking ? 'Netbanking' : '' }}
+            {{ selectedMethod === PaymentMethod.Wallet ? 'Wallet' : '' }}
+          </h2>
+          <button type="button" class="pp-btn pp-btn-ghost pp-btn-sm" (click)="backToMethods()">Change</button>
+        </div>
+
+        <div class="pp-alert pp-alert-error" role="alert" *ngIf="formError">
+          <span aria-hidden="true">&#9888;</span>
+          {{ formError }}
+        </div>
+
+        <div class="pp-field">
+          <label for="amount">Amount</label>
+          <input id="amount" type="number" class="pp-input" formControlName="amount"
+                 [class.pp-input-error]="hasError('amount')"
+                 min="0.01" step="0.01" aria-describedby="amount-help" />
+          <small id="amount-help" class="pp-field-help">Max {{ bill.amount | currency:'INR':'symbol':'1.2-2' }}</small>
+        </div>
+
+        <!-- Card fields -->
+        <ng-container *ngIf="selectedMethod === PaymentMethod.Card">
+          <div class="pp-field">
+            <label for="cardNumber">Card Number</label>
+            <input id="cardNumber" type="text" inputmode="numeric" class="pp-input"
+                   formControlName="cardNumber" (input)="onCardNumberInput($event)"
+                   [class.pp-input-error]="hasError('cardNumber') || (form.get('cardNumber')?.touched && isCardNumberInvalid())"
+                   placeholder="1234 5678 9012 3456" maxlength="23" autocomplete="cc-number" />
+            <small class="pp-field-error" *ngIf="form.get('cardNumber')?.touched && isCardNumberInvalid()">
+              Enter a valid card number.
+            </small>
+          </div>
+
+          <div class="pp-field">
+            <label for="cardHolder">Cardholder Name</label>
+            <input id="cardHolder" type="text" class="pp-input"
+                   formControlName="cardHolder"
+                   [class.pp-input-error]="hasError('cardHolder')"
+                   placeholder="Name on card" autocomplete="cc-name" />
+          </div>
+
+          <div class="pp-field-row">
+            <div class="pp-field">
+              <label for="expiry">Expiry (MM/YY)</label>
+              <input id="expiry" type="text" inputmode="numeric" class="pp-input"
+                     formControlName="expiry" (input)="onExpiryInput($event)"
+                     [class.pp-input-error]="hasError('expiry') || (form.get('expiry')?.touched && isExpiryInvalid())"
+                     placeholder="MM/YY" maxlength="5" autocomplete="cc-exp" />
+              <small class="pp-field-error" *ngIf="form.get('expiry')?.touched && isExpiryInvalid()">
+                Invalid or expired date.
+              </small>
+            </div>
+            <div class="pp-field">
+              <label for="cvv">CVV</label>
+              <input id="cvv" type="text" inputmode="numeric" class="pp-input"
+                     formControlName="cvv" (input)="onCvvInput($event)"
+                     [class.pp-input-error]="hasError('cvv') || (form.get('cvv')?.touched && isCvvInvalid())"
+                     placeholder="123" maxlength="4" autocomplete="cc-csc" />
+              <small class="pp-field-error" *ngIf="form.get('cvv')?.touched && isCvvInvalid()">
+                3–4 digits.
+              </small>
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- UPI fields -->
+        <div class="pp-field" *ngIf="selectedMethod === PaymentMethod.Upi">
+          <label for="upiId">UPI ID</label>
+          <input id="upiId" type="text" class="pp-input" formControlName="upiId"
+                 [class.pp-input-error]="hasError('upiId') || (form.get('upiId')?.touched && isUpiInvalid())"
+                 placeholder="name@bank" autocomplete="off" />
+          <small class="pp-field-error" *ngIf="form.get('upiId')?.touched && isUpiInvalid()">
+            Enter a valid UPI ID (e.g. name@oksbi).
+          </small>
+        </div>
+
+        <!-- Netbanking fields -->
+        <div class="pp-field" *ngIf="selectedMethod === PaymentMethod.Netbanking">
+          <label for="bankCode">Select Bank</label>
+          <select id="bankCode" class="pp-input pp-select" formControlName="bankCode"
+                  [class.pp-input-error]="hasError('bankCode')">
+            <option value="">Choose your bank</option>
+            <option *ngFor="let b of banks" [value]="b.code">{{ b.name }}</option>
+          </select>
+        </div>
+
+        <!-- Wallet fields -->
+        <div class="pp-wallet-note" *ngIf="selectedMethod === PaymentMethod.Wallet">
+          <span class="pp-wallet-icon" aria-hidden="true"></span>
+          You will be redirected to your wallet app to authorise the payment.
+        </div>
+
+        <div class="pp-form-actions">
+          <button type="button" class="pp-btn pp-btn-ghost" (click)="backToMethods()">Back</button>
+          <button type="submit" class="pp-btn pp-btn-primary"
+                  [disabled]="form.invalid || !isDetailsValid()">
+            Pay {{ form.value.amount | currency:'INR':'symbol':'1.2-2' }}
+          </button>
+        </div>
+      </form>
+
+      <!-- STEP 3: Processing -->
+      <section class="pp-card pp-step-panel pp-processing" *ngIf="step === PaymentStep.Processing"
+               aria-live="polite">
+        <div class="pp-processing-ring" aria-hidden="true">
+          <span class="pp-spinner pp-spinner-lg"></span>
+        </div>
+        <h2 class="pp-step-title">Processing your payment…</h2>
+        <p class="pp-processing-sub">Please do not close this window.</p>
+        <ul class="pp-processing-steps">
+          <li *ngFor="let stage of processingStages"
+              [class.done]="stage.done" [class.active]="!stage.done">
+            <span class="pp-processing-tick" aria-hidden="true">
+              <span *ngIf="stage.done">&#10003;</span>
+            </span>
+            {{ stage.label }}
+          </li>
+        </ul>
+      </section>
+
+      <!-- STEP 4: Confirmation -->
+      <section class="pp-card pp-step-panel pp-confirmation" *ngIf="step === PaymentStep.Confirmation && transaction"
+               [class.success]="isSuccess" [class.failed]="!isSuccess" aria-live="polite">
+        <div class="pp-confirm-icon" [attr.data-state]="isSuccess ? 'success' : 'failed'" aria-hidden="true">
+          {{ isSuccess ? '✓' : '✕' }}
+        </div>
+        <h2 class="pp-step-title">{{ statusLabel }}</h2>
+        <p class="pp-confirm-message">{{ transaction.message }}</p>
+
+        <div class="pp-receipt" aria-label="Payment receipt">
+          <div class="pp-receipt-row">
+            <span>Transaction ID</span>
+            <strong>{{ transaction.id }}</strong>
+          </div>
+          <div class="pp-receipt-row">
+            <span>Reference</span>
+            <strong>{{ transaction.referenceNumber || '—' }}</strong>
+          </div>
+          <div class="pp-receipt-row">
+            <span>Bill</span>
+            <strong>{{ bill.name }}</strong>
+          </div>
+          <div class="pp-receipt-row">
+            <span>Method</span>
+            <strong>{{ selectedMethod }}</strong>
+          </div>
+          <div class="pp-receipt-row">
+            <span>Amount</span>
+            <strong>{{ transaction.amount | currency:'INR':'symbol':'1.2-2' }}</strong>
+          </div>
+          <div class="pp-receipt-row">
+            <span>Date</span>
+            <strong>{{ transaction.timestamp | date:'medium' }}</strong>
+          </div>
+          <div class="pp-receipt-row pp-receipt-status">
+            <span>Status</span>
+            <span class="pp-badge" [class.pp-badge-success]="isSuccess" [class.pp-badge-danger]="!isSuccess">
+              {{ isSuccess ? 'SUCCESS' : 'FAILED' }}
+            </span>
+          </div>
+        </div>
+
+        <div class="pp-form-actions">
+          <button type="button" class="pp-btn pp-btn-ghost" (click)="goToBill()">View Bill</button>
+          <button type="button" *ngIf="!isSuccess" class="pp-btn pp-btn-primary" (click)="retry()">Try Again</button>
+          <button type="button" class="pp-btn pp-btn-primary" (click)="goToPayments()">Done</button>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
