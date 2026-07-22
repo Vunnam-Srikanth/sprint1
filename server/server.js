@@ -44,7 +44,14 @@ app.use(
 // ---------------------------------------------------------------------------
 // Email transport
 // ---------------------------------------------------------------------------
-const smtpPlaceholder = (v) => !v || String(v).includes('REPLACE_WITH');
+const smtpPlaceholder = (v) => {
+  if (!v) return true;
+  const s = String(v);
+  return (
+    s.includes('REPLACE_WITH') ||
+    /your-|example\.com|localhost|127\.0\.0\.1|0\.0\.0\.0/i.test(s)
+  );
+};
 const smtpConfigured = !!(
   process.env.SMTP_HOST &&
   process.env.SMTP_USER &&

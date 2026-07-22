@@ -20,8 +20,6 @@ import { ProfileComponent } from './components/profile/profile.component';
 import { FilterbillComponent } from './components/filterbill/filterbill.component';
 import { ReminderlogviewerComponent } from './components/reminderlogviewer/reminderlogviewer.component';
 import { RemindersettingsComponent } from './components/remindersettings/remindersettings.component';
-import { SentOtpComponent } from './components/sentOtp/sentOtp.component';
-import { SignupComponent } from './components/signup/signup.component';
 import { PaymentmanagerComponent } from './components/paymentmanager/paymentmanager.component';
 import { ScheduledpaymentmanagerComponent } from './components/scheduledpaymentmanager/scheduledpaymentmanager.component';
 import { PaymentHistoryComponent } from './components/payment-history/payment-history.component';
@@ -49,8 +47,6 @@ import { TransactionImportComponent } from './components/transaction-import/tran
     FilterbillComponent,
     ReminderlogviewerComponent,
     RemindersettingsComponent,
-    SentOtpComponent,
-    SignupComponent,
     PaymentmanagerComponent,
     ScheduledpaymentmanagerComponent,
     PaymentHistoryComponent,

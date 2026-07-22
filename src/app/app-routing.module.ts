@@ -17,8 +17,6 @@ import { ScheduledpaymentmanagerComponent } from './components/scheduledpaymentm
 import { PaymentHistoryComponent } from './components/payment-history/payment-history.component';
 import { ReminderlogviewerComponent } from './components/reminderlogviewer/reminderlogviewer.component';
 import { RemindersettingsComponent } from './components/remindersettings/remindersettings.component';
-import { SentOtpComponent } from './components/sentOtp/sentOtp.component';
-import { SignupComponent } from './components/signup/signup.component';
 import { FilterbillComponent } from './components/filterbill/filterbill.component';
 import { InvoicesComponent } from './components/invoices/invoices.component';
 import { PaymentsComponent } from './components/payments/payments.component';
@@ -29,10 +27,8 @@ const routes: Routes = [
   { path: '', redirectTo: 'login', pathMatch: 'full' },
   { path: 'login', component: LoginComponent },
   { path: 'register', component: RegisterComponent },
-  { path: 'signup', component: SignupComponent },
   { path: 'forgot-password', component: ForgotPasswordComponent },
   { path: 'verify-otp', component: VerifyOtpComponent },
-  { path: 'sent-otp', component: SentOtpComponent },
   { path: 'reset-password', component: ResetPasswordComponent },
   { path: 'dashboard', component: DashboardComponent },
   { path: 'landing', component: LandingpageComponent },

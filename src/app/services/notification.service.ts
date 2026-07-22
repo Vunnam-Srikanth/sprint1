@@ -26,7 +26,16 @@ export class NotificationService {
   constructor(private authService: AuthService) {
     this.authService.currentUser$.subscribe((user) => {
       const newUserId = user ? user.email : null;
+      if (this.currentUserId !== null) {
+        this.persist();
+      }
       if (this.currentUserId !== null && this.currentUserId !== newUserId) {
+        this.notifications = [];
+        this.storeSubject.next([]);
+      }
+      if (newUserId !== null) {
+        this.loadForUser(newUserId);
+      } else {
         this.notifications = [];
         this.storeSubject.next([]);
       }
@@ -40,6 +49,7 @@ export class NotificationService {
       userId: this.currentUserId,
     };
     this.notifications = [item, ...this.notifications].slice(0, 50);
+    this.persist();
     this.storeSubject.next([...this.notifications]);
     this.notificationSubject.next(item);
   }
@@ -66,11 +76,36 @@ export class NotificationService {
 
   removeByMessage(message: string): void {
     this.notifications = this.notifications.filter(n => n.message !== message);
+    this.persist();
     this.storeSubject.next([...this.notifications]);
   }
 
   clearAll(): void {
     this.notifications = [];
+    this.persist();
     this.storeSubject.next([]);
+  }
+
+  private persist(): void {
+    if (this.currentUserId == null) {
+      return;
+    }
+    const key = this.storageKey(this.currentUserId);
+    localStorage.setItem(key, JSON.stringify(this.notifications));
+  }
+
+  private loadForUser(userId: string): void {
+    const key = this.storageKey(userId);
+    try {
+      const raw = localStorage.getItem(key);
+      this.notifications = raw ? (JSON.parse(raw) as NotificationData[]) : [];
+    } catch {
+      this.notifications = [];
+    }
+    this.storeSubject.next([...this.notifications]);
+  }
+
+  private storageKey(userId: string): string {
+    return `paypilot_notifications_${userId}`;
   }
 }

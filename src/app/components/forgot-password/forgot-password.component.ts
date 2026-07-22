@@ -21,6 +21,7 @@ export class ForgotPasswordComponent implements OnInit, OnDestroy {
   successMessage = '';
   infoMessage = '';
   backendWarning = '';
+  demoOtp: string | null = null;
   private destroy$ = new Subject<void>();
 
   constructor(private fb: FormBuilder, private router: Router, private authService: AuthService, private http: HttpClient) {
@@ -79,11 +80,13 @@ export class ForgotPasswordComponent implements OnInit, OnDestroy {
           this.isSubmitting = false;
           if (delivered) {
             this.successMessage = `A one-time password has been sent to ${email}. It is valid for ${validitySeconds} seconds. Please check your inbox (and spam folder).`;
+            this.demoOtp = null;
+            this.router.navigate(['/verify-otp']);
           } else {
+            this.demoOtp = otp || '';
             this.infoMessage = `Email delivery is not configured, so the OTP is shown here (demo mode). It is valid for ${validitySeconds} seconds.`;
             this.successMessage = `Demo OTP: ${otp}`;
           }
-          this.router.navigate(['/verify-otp']);
         },
         error: err => {
           this.isSubmitting = false;
@@ -95,5 +98,9 @@ export class ForgotPasswordComponent implements OnInit, OnDestroy {
           }
         },
       });
+  }
+
+  proceedToVerify(): void {
+    this.router.navigate(['/verify-otp']);
   }
 }

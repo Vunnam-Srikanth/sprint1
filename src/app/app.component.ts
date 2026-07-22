@@ -24,11 +24,9 @@ export class AppComponent implements OnInit, OnDestroy {
     '/landing',
     '/login',
     '/register',
-    '/signup',
     '/forgot-password',
     '/reset-password',
     '/verify-otp',
-    '/sent-otp',
   ];
 
   constructor(private router: Router, private notificationService: NotificationService) {
