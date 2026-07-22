@@ -1,0 +1,116 @@
+<section class="pm-page" aria-labelledby="pm-title">
+  <header class="pm-header">
+    <div>
+      <h1 id="pm-title">Payment Manager</h1>
+      <p class="pm-subtitle">View, filter and manage every payment in your account.</p>
+    </div>
+    <div class="pm-header-actions">
+      <button type="button" class="pp-btn pp-btn-ghost pp-btn-sm" (click)="reload()" [disabled]="isLoading">
+        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" width="16" height="16">
+          <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M3 3v5h5M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        Refresh
+      </button>
+    </div>
+  </header>
+
+  <div class="pp-alert pp-alert-error" role="alert" *ngIf="errorMessage">
+    <span>⚠️</span> {{ errorMessage }}
+  </div>
+  <div class="pp-alert pp-alert-success" role="status" *ngIf="successMessage">
+    <span>✅</span> {{ successMessage }}
+  </div>
+
+  <form class="pm-filters" [formGroup]="filterForm" aria-label="Payment filters">
+    <div class="field">
+      <label for="pm-search">Search</label>
+      <input id="pm-search" type="search" formControlName="search" placeholder="Name or payee" />
+    </div>
+    <div class="field">
+      <label for="pm-status">Status</label>
+      <select id="pm-status" formControlName="status">
+        <option value="ALL">All statuses</option>
+        <option *ngFor="let opt of statusOptions" [value]="opt.value">{{ opt.label }}</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="pm-category">Category</label>
+      <select id="pm-category" formControlName="category">
+        <option value="ALL">All categories</option>
+        <option *ngFor="let opt of categoryOptions" [value]="opt.value">{{ opt.label }}</option>
+      </select>
+    </div>
+    <div class="pm-filter-actions">
+      <button type="button" class="pp-btn pp-btn-ghost pp-btn-sm" (click)="clearFilters()">Clear</button>
+    </div>
+  </form>
+
+  <div class="pm-loading" *ngIf="isLoading" role="status" aria-label="Loading payments">
+    <span class="pp-spinner" style="width:24px;height:24px;border-width:3px;"></span>
+    <p>Loading payments...</p>
+  </div>
+
+  <ng-container *ngIf="!isLoading">
+    <div class="pm-bulk-bar" *ngIf="filteredRows.length">
+      <span class="pm-bulk-count">{{ selectedCount }} selected</span>
+      <button type="button" class="pp-btn pp-btn-sm" [disabled]="!selectedCount || isProcessing"
+        (click)="bulkMarkCompleted()">Mark completed</button>
+      <button type="button" class="pp-btn pp-btn-sm" [disabled]="!selectedCount || isProcessing"
+        (click)="bulkMarkFailed()">Mark failed</button>
+      <button type="button" class="pp-btn pp-btn-danger pp-btn-sm" [disabled]="!selectedCount || isProcessing"
+        (click)="bulkDelete()">Delete</button>
+    </div>
+
+    <p *ngIf="!filteredRows.length" class="pm-empty">No payments match your filters.</p>
+
+    <div class="pp-card pm-table-card" *ngIf="filteredRows.length">
+      <div class="table-wrap">
+        <table class="pp-table">
+          <caption class="sr-only">List of payments with selection and status actions</caption>
+          <thead>
+            <tr>
+              <th scope="col">
+                <input type="checkbox" [checked]="allVisibleSelected" [disabled]="isProcessing"
+                  (change)="toggleAll()" aria-label="Select all visible payments" />
+              </th>
+              <th scope="col">Name</th>
+              <th scope="col">Payee</th>
+              <th scope="col">Category</th>
+              <th scope="col" class="num">Amount</th>
+              <th scope="col">Due date</th>
+              <th scope="col">Status</th>
+              <th scope="col"><span class="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let row of filteredRows; trackBy: trackByRowId" [class.row--selected]="row.selected">
+              <td>
+                <input type="checkbox" [checked]="row.selected" [disabled]="isProcessing"
+                  (change)="toggleRow(row)" [attr.aria-label]="'Select ' + row.bill.name" />
+              </td>
+              <td>
+                <div class="pm-bill-name">{{ row.bill.name }}</div>
+                <div class="pm-bill-meta">{{ row.bill.payee }}</div>
+              </td>
+              <td>{{ categoryLabel(row.bill.category) }}</td>
+              <td class="num">{{ formatAmount(row.bill.amount) }}</td>
+              <td>{{ formatDate(row.bill.dueDate) }}</td>
+              <td><span [class]="statusClass(row.bill.status)">{{ statusLabel(row.bill.status) }}</span></td>
+              <td class="actions">
+                <button type="button" class="pp-btn pp-btn-sm" [disabled]="isProcessing || row.bill.status === BillStatus.Paid"
+                  (click)="markCompleted(row.bill, $event)" [attr.aria-label]="'Mark ' + row.bill.name + ' completed'">
+                  Complete
+                </button>
+                <button type="button" class="pp-btn pp-btn-sm" [disabled]="isProcessing || row.bill.status === BillStatus.Overdue"
+                  (click)="markFailed(row.bill, $event)" [attr.aria-label]="'Mark ' + row.bill.name + ' failed'">
+                  Fail
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </ng-container>
+</section>

@@ -1,0 +1,164 @@
+﻿<main class="page" aria-labelledby="view-bill-heading">
+  <div class="container">
+    <header class="page-header">
+      <div>
+        <h1 id="view-bill-heading">Bill Details</h1>
+        <p>Review the full details of this payment obligation.</p>
+      </div>
+      <a routerLink="/dashboard" class="btn btn-ghost">Back to Dashboard</a>
+    </header>
+
+    <div class="alert alert-error" role="alert" *ngIf="loadError">
+      <span class="alert-icon" aria-hidden="true">&#x26A0;</span>
+      {{ loadError }}
+    </div>
+
+    <div class="loading-spinner" *ngIf="isLoading" role="status" aria-label="Loading bill details">
+      <div class="spinner" aria-hidden="true"></div>
+      <p>Loading bill...</p>
+    </div>
+
+    <div
+      *ngIf="bill && !isLoading"
+      class="alert alert-error"
+      role="alert"
+    >
+      <span class="alert-icon" aria-hidden="true">&#x26A0;</span>
+      {{ actionError }}
+    </div>
+
+    <section
+      *ngIf="bill && !isLoading"
+      class="card"
+      aria-labelledby="view-bill-heading"
+    >
+      <div class="card-top">
+        <div>
+          <h2 id="bill-name">{{ bill.name }}</h2>
+          <span class="payee">{{ bill.payee }}</span>
+        </div>
+        <span
+          [class]="statusClass(bill.status)"
+          [attr.aria-label]="'Status: ' + statusLabels[bill.status]"
+        >
+          {{ statusLabels[bill.status] }}
+        </span>
+      </div>
+
+      <div class="amount-row">
+        <span class="amount" [attr.aria-label]="'Amount'">{{ bill.amount | currency:'INR':'symbol':'1.2-2' }}</span>
+        <time class="due" [attr.datetime]="bill.dueDate">
+          Due {{ bill.dueDate | date:'mediumDate' }}
+        </time>
+      </div>
+
+      <dl class="details" *ngIf="!isLoading">
+        <div class="detail-item">
+          <dt>Category</dt>
+          <dd>{{ categoryLabels[bill.category] }}</dd>
+        </div>
+        <div class="detail-item">
+          <dt>Status</dt>
+          <dd>
+            <span [class]="statusClass(bill.status)">{{ statusLabels[bill.status] }}</span>
+          </dd>
+        </div>
+        <div class="detail-item">
+          <dt>Account Number</dt>
+          <dd>{{ maskAccountNumber(bill.accountNumber) }}</dd>
+        </div>
+        <div class="detail-item">
+          <dt>Created</dt>
+          <dd>
+            <time [attr.datetime]="bill.createdAt">{{ bill.createdAt | date:'medium' }}</time>
+          </dd>
+        </div>
+        <div class="detail-item">
+          <dt>Last Updated</dt>
+          <dd>
+            <time [attr.datetime]="bill.updatedAt">{{ bill.updatedAt | date:'medium' }}</time>
+          </dd>
+        </div>
+        <div class="detail-item full" *ngIf="bill.notes">
+          <dt>Notes</dt>
+          <dd>{{ bill.notes }}</dd>
+        </div>
+      </dl>
+
+      <div class="actions">
+        <button
+          type="button"
+          class="btn btn-danger"
+          (click)="openDeleteConfirm()"
+          [disabled]="isProcessing || isDeleting"
+          [attr.aria-busy]="isDeleting"
+          [attr.aria-label]="'Delete bill'"
+        >
+          {{ isDeleting ? 'Deleting...' : 'Delete' }}
+        </button>
+        <button
+          type="button"
+          class="btn btn-success"
+          (click)="markAsPaid()"
+          [disabled]="isProcessing || bill.status === BillStatus.Paid"
+          [attr.aria-busy]="isProcessing"
+          [attr.aria-label]="'Mark bill as paid'"
+        >
+          {{ bill.status === BillStatus.Paid ? 'Paid' : (isProcessing ? 'Processing...' : 'Mark as Paid') }}
+        </button>
+        <button
+          type="button"
+          class="btn btn-primary"
+          (click)="edit()"
+          [disabled]="isProcessing || bill.status === BillStatus.Paid"
+          [attr.aria-label]="'Edit bill'"
+        >
+          Edit
+        </button>
+      </div>
+    </section>
+
+    <div
+      class="delete-confirm-overlay"
+      *ngIf="showDeleteConfirm"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="delete-confirm-title"
+    >
+      <div class="delete-confirm-dialog" role="document">
+        <h3 id="delete-confirm-title">Delete Bill</h3>
+        <p>
+          Type <strong>"{{ bill && bill.name }}"</strong> to confirm deletion. This action cannot be undone.
+        </p>
+        <input
+          type="text"
+          class="delete-confirm-input"
+          [(ngModel)]="deleteConfirmText"
+          (keydown.enter)="canDelete && remove()"
+          placeholder='Type the bill name to confirm'
+          autofocus
+          aria-label="Type bill name to confirm deletion"
+        />
+        <div class="delete-confirm-actions">
+          <button
+            type="button"
+            class="btn btn-ghost"
+            (click)="closeDeleteConfirm()"
+            [disabled]="isDeleting"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            class="btn btn-danger"
+            (click)="remove()"
+            [disabled]="isDeleting || !canDelete"
+          >
+            {{ isDeleting ? 'Deleting...' : 'Delete' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+

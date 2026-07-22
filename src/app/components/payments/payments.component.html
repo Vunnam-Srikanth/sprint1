@@ -1,0 +1,146 @@
+<section class="payments-page" aria-labelledby="payments-heading">
+  <header class="payments-header">
+    <div>
+      <h1 id="payments-heading">Payments</h1>
+      <p class="payments-subtitle">Manage bills, track spending, and process payments</p>
+    </div>
+    <div class="payments-header-actions">
+      <button type="button" class="pp-btn pp-btn-ghost pp-btn-sm" (click)="reload()" [disabled]="isLoading">
+        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" width="16" height="16">
+          <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M3 3v5h5M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        Refresh
+      </button>
+    </div>
+  </header>
+
+  <div class="pp-alert pp-alert-error" role="alert" *ngIf="errorMessage">
+    <span>⚠️</span> {{ errorMessage }}
+  </div>
+
+  <div class="payments-loading" *ngIf="isLoading" role="status">
+    <span class="pp-spinner" style="width:28px;height:28px;border-width:3px;"></span>
+    <p>Loading payments...</p>
+  </div>
+
+  <section *ngIf="!isLoading && !errorMessage" aria-label="Payment overview">
+    <div class="stats-grid">
+      <div class="stat-card" *ngFor="let stat of stats">
+        <div class="stat-icon" [style.background]="stat.color + '20'" [style.color]="stat.color">
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" width="22" height="22">
+            <ng-container [ngSwitch]="stat.icon">
+              <svg *ngSwitchCase="'check'" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <svg *ngSwitchCase="'clock'" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/>
+                <path d="M12 6v6l4 2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <svg *ngSwitchCase="'alert'" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 3l9 16H3l9-16z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+                <path d="M12 9v4M12 17v1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+              <svg *ngSwitchCase="'bill'" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M14 2v6h6M16 13H8M16 17H8M10 9H8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </ng-container>
+          </svg>
+        </div>
+        <div class="stat-body">
+          <span class="stat-label">{{ stat.label }}</span>
+          <span class="stat-value">{{ stat.value }}</span>
+          <span class="stat-trend" *ngIf="stat.trend">{{ stat.trend }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="payments-grid">
+      <section class="panel payments-methods-panel" aria-labelledby="methods-heading">
+        <div class="panel-head">
+          <h2 id="methods-heading">Payment Methods</h2>
+          <button class="pp-btn pp-btn-ghost pp-btn-sm" type="button">+ Add</button>
+        </div>
+        <div class="methods-list">
+          <div class="method-card" *ngFor="let method of paymentMethods; trackBy: trackByMethodId">
+            <div class="method-icon" [class.method-icon--card]="method.type === 'CARD'" [class.method-icon--upi]="method.type === 'UPI'" [class.method-icon--bank]="method.type === 'NETBANKING'">
+              <svg *ngIf="method.type === 'CARD'" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" width="20" height="20">
+                <rect x="2" y="4" width="20" height="16" rx="2" stroke="currentColor" stroke-width="2"/>
+                <path d="M2 10h20" stroke="currentColor" stroke-width="2"/>
+              </svg>
+              <svg *ngIf="method.type === 'UPI'" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" width="20" height="20">
+                <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/>
+                <path d="M7 12h10M12 7v10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+              <svg *ngIf="method.type === 'NETBANKING'" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" width="20" height="20">
+                <path d="M3 21h18M3 10h18M5 6l7-3 7 3M4 10v11M20 10v11M8 14v7M12 14v7M16 14v7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div class="method-info">
+              <span class="method-label">{{ method.label }}</span>
+              <span class="method-last4">{{ method.last4 }}</span>
+            </div>
+            <span class="pp-badge pp-badge-info" *ngIf="method.isDefault">Default</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel payments-quick-panel" aria-labelledby="quick-heading">
+        <div class="panel-head">
+          <h2 id="quick-heading">Quick Pay</h2>
+        </div>
+        <div class="quick-list">
+          <div class="quick-item" *ngFor="let bill of quickPayBills.slice(0, 5)">
+            <div class="quick-info">
+              <span class="quick-name">{{ bill.name }}</span>
+              <span class="quick-meta">{{ bill.payee }} · Due {{ formatDate(bill.dueDate) }}</span>
+            </div>
+            <div class="quick-actions">
+              <span class="quick-amount">{{ formatAmount(bill.amount) }}</span>
+              <button class="pp-btn pp-btn-primary pp-btn-sm" type="button" (click)="payNow(bill)" *ngIf="bill.status !== BillStatus.Paid">Pay</button>
+              <span class="pp-badge pp-badge-success" *ngIf="bill.status === BillStatus.Paid">Paid</span>
+            </div>
+          </div>
+          <p class="chart-empty" *ngIf="!quickPayBills.length">No pending bills available.</p>
+        </div>
+      </section>
+    </div>
+
+    <section class="panel payments-recent-panel" aria-labelledby="recent-heading" style="margin-top:20px;">
+      <div class="panel-head">
+        <h2 id="recent-heading">Recent Payments</h2>
+        <span class="panel-sub">{{ recentPayments.length }} transactions</span>
+      </div>
+      <div class="table-wrap">
+        <table class="pp-table">
+          <thead>
+            <tr>
+              <th scope="col">Bill</th>
+              <th scope="col">Category</th>
+              <th scope="col" class="num">Amount</th>
+              <th scope="col">Date</th>
+              <th scope="col">Status</th>
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let payment of recentPayments; trackBy: trackByBillId">
+              <td>
+                <div class="payment-name">{{ payment.name }}</div>
+                <div class="payment-meta">{{ payment.payee }}</div>
+              </td>
+              <td>{{ categoryLabels[payment.category] }}</td>
+              <td class="num">{{ formatAmount(payment.amount) }}</td>
+              <td>{{ formatDate(payment.date) }}</td>
+              <td><span [class]="payment.status === BillStatus.Paid ? 'pp-badge pp-badge-success' : payment.status === BillStatus.Overdue ? 'pp-badge pp-badge-danger' : 'pp-badge pp-badge-warning'">{{ statusLabels[payment.status] }}</span></td>
+              <td>
+                <button class="pp-btn pp-btn-ghost pp-btn-sm" type="button" (click)="viewBill(payment)">View</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </section>
+</section>

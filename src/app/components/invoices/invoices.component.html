@@ -1,0 +1,226 @@
+<section class="invoices-page" aria-labelledby="invoices-heading">
+  <header class="invoices-header">
+    <div class="invoices-title-area">
+      <h1 id="invoices-heading">Invoices</h1>
+      <p class="invoices-subtitle">Create, send and track invoices</p>
+    </div>
+    <button class="pp-btn pp-btn-primary" type="button" (click)="openCreate()" *ngIf="!showCreateForm">
+      <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" width="18" height="18">
+        <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+      </svg>
+      New Invoice
+    </button>
+  </header>
+
+  <div class="pp-alert pp-alert-error" role="alert" *ngIf="errorMessage">
+    <span>⚠️</span> {{ errorMessage }}
+  </div>
+  <div class="pp-alert pp-alert-success" role="status" *ngIf="successMessage">
+    <span>✅</span> {{ successMessage }}
+  </div>
+
+  <div class="invoices-summary" *ngIf="!isLoading">
+    <div class="inv-summary-card">
+      <span class="inv-summary-label">Total Invoices</span>
+      <span class="inv-summary-value">{{ summary.total }}</span>
+    </div>
+    <div class="inv-summary-card">
+      <span class="inv-summary-label">Paid</span>
+      <span class="inv-summary-value inv-summary-value--success">{{ summary.paid }}</span>
+    </div>
+    <div class="inv-summary-card">
+      <span class="inv-summary-label">Pending</span>
+      <span class="inv-summary-value inv-summary-value--warning">{{ summary.pending }}</span>
+    </div>
+    <div class="inv-summary-card">
+      <span class="inv-summary-label">Overdue</span>
+      <span class="inv-summary-value inv-summary-value--danger">{{ summary.overdue }}</span>
+    </div>
+    <div class="inv-summary-card inv-summary-card--amount">
+      <span class="inv-summary-label">Total Amount</span>
+      <span class="inv-summary-value">{{ summary.totalAmount | currency:'INR':'symbol':'1.0-0' }}</span>
+    </div>
+  </div>
+
+  <div *ngIf="showCreateForm" class="pp-card inv-create-panel">
+    <div class="inv-create-header">
+      <h2>New Invoice</h2>
+      <button class="pp-btn pp-btn-ghost pp-btn-sm" type="button" (click)="closeCreate()">Cancel</button>
+    </div>
+    <form [formGroup]="createForm" (ngSubmit)="submitCreate()">
+      <div class="inv-form-grid">
+        <div class="field">
+          <label>Client Name</label>
+          <input type="text" formControlName="clientName" placeholder="Acme Corporation" />
+        </div>
+        <div class="field">
+          <label>Client Email</label>
+          <input type="email" formControlName="clientEmail" placeholder="billing@acme.com" />
+        </div>
+        <div class="field">
+          <label>Amount (INR)</label>
+          <input type="number" formControlName="amount" placeholder="5000" />
+        </div>
+        <div class="field">
+          <label>Due Date</label>
+          <input type="date" formControlName="dueDate" />
+        </div>
+        <div class="field">
+          <label>Status</label>
+          <select formControlName="status">
+            <option *ngFor="let opt of statusOptions" [value]="opt.value">{{ opt.label }}</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Notes</label>
+          <input type="text" formControlName="notes" placeholder="Optional notes" />
+        </div>
+      </div>
+
+      <div class="inv-items-section">
+        <h3>Line Items</h3>
+        <div class="inv-items-list" formArrayName="items">
+          <div class="inv-item-row" *ngFor="let item of items; let i = index" [formGroupName]="i">
+            <input type="text" formControlName="description" placeholder="Description" />
+            <input type="number" formControlName="quantity" placeholder="Qty" min="1" />
+            <input type="number" formControlName="unitPrice" placeholder="Price" min="0" />
+            <button type="button" class="pp-btn pp-btn-danger pp-btn-sm" (click)="removeItem(i)" *ngIf="items.length > 1">×</button>
+          </div>
+        </div>
+        <button type="button" class="pp-btn pp-btn-ghost pp-btn-sm" (click)="addItem()">+ Add Item</button>
+        <div class="inv-total-line">
+          <span>Total:</span>
+          <strong>{{ totalAmount | currency:'INR':'symbol':'1.2-2' }}</strong>
+        </div>
+      </div>
+
+      <div class="inv-create-actions">
+        <button type="submit" class="pp-btn pp-btn-primary" [disabled]="isSubmitting || createForm.invalid">
+          {{ isSubmitting ? 'Creating...' : 'Create Invoice' }}
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <div *ngIf="isLoading" class="invoices-loading" role="status">
+    <span class="pp-spinner" style="width:28px;height:28px;border-width:3px;"></span>
+    <p>Loading invoices...</p>
+  </div>
+
+  <div class="pp-card invoices-table-card" *ngIf="!isLoading && !showCreateForm">
+    <div class="invoices-toolbar">
+      <div class="filters">
+        <button type="button" [class.active]="filterForm.value.status === 'ALL'" (click)="filterForm.patchValue({status:'ALL'});applyFilters()">All</button>
+        <button type="button" *ngFor="let opt of statusOptions" [class.active]="filterForm.value.status === opt.value" (click)="filterForm.patchValue({status:opt.value});applyFilters()">
+          {{ opt.label }}
+        </button>
+      </div>
+      <input type="search" class="pp-input" formControlName="search" placeholder="Search invoices..." style="max-width:260px;" />
+      <button class="pp-btn pp-btn-ghost pp-btn-sm" type="button" (click)="clearFilters()">Clear</button>
+    </div>
+
+    <div class="table-wrap" *ngIf="filtered.length; else noInvoices">
+      <table class="pp-table">
+        <thead>
+          <tr>
+            <th scope="col">Invoice #</th>
+            <th scope="col">Client</th>
+            <th scope="col" class="num">Amount</th>
+            <th scope="col">Due Date</th>
+            <th scope="col">Status</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let inv of filtered; trackBy: trackById" (click)="viewDetail(inv)" tabindex="0">
+            <td><strong>{{ inv.number }}</strong></td>
+            <td>
+              <div class="inv-client">{{ inv.clientName }}</div>
+              <div class="inv-client-email">{{ inv.clientEmail }}</div>
+            </td>
+            <td class="num">{{ formatCurrency(inv.amount) }}</td>
+            <td>{{ formatDate(inv.dueDate) }}</td>
+            <td><span [class]="statusBadgeClass(inv.status)">{{ statusLabels[inv.status] }}</span></td>
+            <td class="actions-col">
+              <button class="pp-btn pp-btn-ghost pp-btn-sm" (click)="$event.stopPropagation();viewDetail(inv)">View</button>
+              <button class="pp-btn pp-btn-ghost pp-btn-sm" (click)="$event.stopPropagation();downloadInvoice(inv)">Download</button>
+              <button class="pp-btn pp-btn-primary pp-btn-sm" (click)="$event.stopPropagation();markPaid(inv)" *ngIf="inv.status !== 'PAID' && inv.status !== 'CANCELLED'">Mark Paid</button>
+              <button class="pp-btn pp-btn-danger pp-btn-sm" (click)="$event.stopPropagation();deleteInvoice(inv)">Delete</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <ng-template #noInvoices>
+      <div class="empty">
+        <p>No invoices found.</p>
+        <button class="pp-btn pp-btn-primary pp-btn-sm" type="button" (click)="openCreate()">Create your first invoice</button>
+      </div>
+    </ng-template>
+  </div>
+
+  <div class="modal" *ngIf="selectedInvoice" role="dialog" aria-modal="true" aria-labelledby="inv-detail-title">
+    <div class="modal-backdrop" (click)="closeDetail()"></div>
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h2 id="inv-detail-title">Invoice {{ selectedInvoice.number }}</h2>
+        <span [class]="statusBadgeClass(selectedInvoice.status)">{{ statusLabels[selectedInvoice.status] }}</span>
+      </div>
+      <div class="modal-body">
+        <div class="inv-detail-grid">
+          <div class="inv-detail-item">
+            <span class="inv-detail-label">Client</span>
+            <span class="inv-detail-value">{{ selectedInvoice.clientName }}</span>
+          </div>
+          <div class="inv-detail-item">
+            <span class="inv-detail-label">Email</span>
+            <span class="inv-detail-value">{{ selectedInvoice.clientEmail }}</span>
+          </div>
+          <div class="inv-detail-item">
+            <span class="inv-detail-label">Amount</span>
+            <span class="inv-detail-value">{{ formatCurrency(selectedInvoice.amount) }}</span>
+          </div>
+          <div class="inv-detail-item">
+            <span class="inv-detail-label">Due Date</span>
+            <span class="inv-detail-value">{{ formatDate(selectedInvoice.dueDate) }}</span>
+          </div>
+          <div class="inv-detail-item">
+            <span class="inv-detail-label">Issued</span>
+            <span class="inv-detail-value">{{ formatDate(selectedInvoice.issuedAt) }}</span>
+          </div>
+          <div class="inv-detail-item" *ngIf="selectedInvoice.paidAt">
+            <span class="inv-detail-label">Paid On</span>
+            <span class="inv-detail-value">{{ formatDate(selectedInvoice.paidAt) }}</span>
+          </div>
+          <div class="inv-detail-item inv-detail-item--full" *ngIf="selectedInvoice.notes">
+            <span class="inv-detail-label">Notes</span>
+            <span class="inv-detail-value">{{ selectedInvoice.notes }}</span>
+          </div>
+        </div>
+
+        <div class="inv-items-section" *ngIf="selectedInvoice.items?.length">
+          <h3>Items</h3>
+          <table class="pp-table">
+            <thead>
+              <tr><th>Description</th><th class="num">Qty</th><th class="num">Price</th><th class="num">Total</th></tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let item of selectedInvoice.items">
+                <td>{{ item.description }}</td>
+                <td class="num">{{ item.quantity }}</td>
+                <td class="num">{{ formatCurrency(item.unitPrice) }}</td>
+                <td class="num">{{ formatCurrency(item.quantity * item.unitPrice) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="pp-btn pp-btn-primary" (click)="markPaid(selectedInvoice)" *ngIf="selectedInvoice.status !== 'PAID' && selectedInvoice.status !== 'CANCELLED'">Mark as Paid</button>
+        <button class="pp-btn pp-btn-ghost" type="button" (click)="downloadInvoice(selectedInvoice)">Download</button>
+        <button class="pp-btn pp-btn-ghost" type="button" (click)="closeDetail()">Close</button>
+      </div>
+    </div>
+  </div>
+</section>

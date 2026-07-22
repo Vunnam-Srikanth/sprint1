@@ -1,0 +1,74 @@
+<div class="logviewer-shell">
+  <div class="logviewer-card">
+    <header class="logviewer-header">
+      <h2>Reminder Logs</h2>
+      <p class="subtitle">View and filter sent reminder history</p>
+    </header>
+
+    <div class="alert error" *ngIf="errorMessage" role="alert">{{ errorMessage }}</div>
+    <div class="alert success" *ngIf="successMessage" role="status">{{ successMessage }}</div>
+
+    <section class="filter-section" aria-label="Filter reminders">
+      <h3 class="section-title">Filters</h3>
+      <form [formGroup]="filterForm" (ngSubmit)="applyFilters()">
+        <div class="filter-row">
+          <div class="form-group">
+            <label for="startDate">Start Date</label>
+            <input id="startDate" type="date" formControlName="startDate" class="form-control">
+          </div>
+          <div class="form-group">
+            <label for="endDate">End Date</label>
+            <input id="endDate" type="date" formControlName="endDate" class="form-control">
+          </div>
+          <div class="form-group">
+            <label for="status">Status</label>
+            <select id="status" formControlName="status" class="form-control">
+              <option value="">All Statuses</option>
+              <option *ngFor="let s of statusOptions" [value]="s">{{ s | titlecase }}</option>
+            </select>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary" [disabled]="isFiltering">
+              {{ isFiltering ? 'Filtering...' : 'Apply' }}
+            </button>
+            <button type="button" class="btn btn-secondary" (click)="resetFilters()">Reset</button>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <section class="logs-section" aria-label="Reminder logs">
+      <div class="logs-header">
+        <h3 class="section-title">Results ({{ filteredLogs.length }})</h3>
+        <button type="button" class="btn btn-refresh" (click)="loadLogs()" [disabled]="isLoading" aria-label="Refresh logs">
+          Refresh
+        </button>
+      </div>
+
+      <div class="spinner-overlay" *ngIf="isLoading" role="status" aria-label="Loading reminder logs">
+        <span class="spinner"></span>
+      </div>
+
+      <div class="empty-state" *ngIf="!isLoading && filteredLogs.length === 0">
+        <p>No reminder logs match your filters.</p>
+      </div>
+
+      <div class="logs-table-wrapper" *ngIf="!isLoading && filteredLogs.length > 0">
+        <table class="logs-table" role="table">
+          <thead>
+            <tr>
+              <th scope="col">Timestamp</th>
+              <th scope="col">Message</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let log of filteredLogs; trackBy: trackByLogId">
+              <td class="cell-timestamp">{{ formatTimestamp(log.timestamp) }}</td>
+              <td class="cell-message">{{ log.message }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</div>

@@ -1,0 +1,98 @@
+﻿<section class="spm-page" aria-labelledby="spm-title">
+  <header class="spm-header">
+    <div>
+      <h1 id="spm-title">Scheduled Payments</h1>
+      <p class="spm-subtitle">Manage recurring payments, adjust amounts and pause schedules.</p>
+    </div>
+    <div class="spm-header-actions">
+      <button type="button" class="pp-btn pp-btn-ghost pp-btn-sm" (click)="reload()" [disabled]="isLoading">
+        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" width="16" height="16">
+          <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M3 3v5h5M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        Refresh
+      </button>
+    </div>
+  </header>
+
+  <div class="pp-alert pp-alert-error" role="alert" *ngIf="errorMessage">
+    <span>⚠️</span> {{ errorMessage }}
+  </div>
+  <div class="pp-alert pp-alert-success" role="status" *ngIf="successMessage">
+    <span>✅</span> {{ successMessage }}
+  </div>
+
+  <div class="spm-tabs" role="tablist" aria-label="Schedule view">
+    <button type="button" role="tab" [class.active]="view === 'UPCOMING'"
+      (click)="setView('UPCOMING')" [attr.aria-selected]="view === 'UPCOMING'">Upcoming</button>
+    <button type="button" role="tab" [class.active]="view === 'ALL'"
+      (click)="setView('ALL')" [attr.aria-selected]="view === 'ALL'">All</button>
+  </div>
+
+  <div class="spm-loading" *ngIf="isLoading" role="status" aria-label="Loading scheduled payments">
+    <span class="pp-spinner" style="width:24px;height:24px;border-width:3px;"></span>
+    <p>Loading scheduled payments...</p>
+  </div>
+
+  <p *ngIf="!isLoading && !visibleRows.length" class="spm-empty">No scheduled payments to show.</p>
+
+  <div class="spm-list" *ngIf="!isLoading && visibleRows.length">
+    <div class="spm-card" *ngFor="let row of visibleRows; trackBy: trackByRowId" [class.spm-card--paused]="row.meta.paused">
+      <div class="spm-card-body">
+        <div class="spm-card-header">
+          <h2 class="spm-card-title">{{ row.bill.name }}</h2>
+          <span class="pp-badge pp-badge-muted" *ngIf="row.meta.paused">Paused</span>
+          <span class="pp-badge pp-badge-warning" *ngIf="!row.upcoming">Past due</span>
+        </div>
+        <p class="spm-card-meta">{{ row.bill.payee }} &middot; {{ formatAmount(row.bill.amount) }}</p>
+        <p class="spm-card-meta">Next: {{ formatDate(row.bill.dueDate) }} &middot; {{ frequencyLabel(row.meta.frequency) }}</p>
+      </div>
+      <div class="spm-card-actions">
+        <button type="button" class="pp-btn pp-btn-sm" [disabled]="isProcessing"
+          (click)="openEditor(row)" [attr.aria-label]="'Edit ' + row.bill.name">
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" width="14" height="14">
+            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          Edit
+        </button>
+        <button type="button" class="pp-btn pp-btn-sm" [disabled]="isProcessing" (click)="togglePause(row)"
+          [attr.aria-pressed]="row.meta.paused"
+          [attr.aria-label]="(row.meta.paused ? 'Resume ' : 'Pause ') + row.bill.name">
+          {{ row.meta.paused ? 'Resume' : 'Pause' }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" *ngIf="editing" role="dialog" aria-modal="true" aria-labelledby="spm-editor-title">
+    <div class="modal-backdrop" (click)="cancelEditor()"></div>
+    <div class="modal-panel">
+      <h2 id="spm-editor-title" class="modal-title">Edit schedule: {{ editing.bill.name }}</h2>
+
+      <form [formGroup]="editorForm" (ngSubmit)="saveEditor()" aria-label="Edit schedule">
+        <div class="field">
+          <label for="spm-amount">Amount</label>
+          <input id="spm-amount" type="number" step="0.01" min="0.01" formControlName="amount" />
+        </div>
+        <div class="field">
+          <label for="spm-due">Next due date</label>
+          <input id="spm-due" type="date" formControlName="dueDate" />
+        </div>
+        <div class="field">
+          <label for="spm-freq">Frequency</label>
+          <select id="spm-freq" formControlName="frequency">
+            <option *ngFor="let opt of frequencies" [value]="opt.value">{{ opt.label }}</option>
+          </select>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="pp-btn pp-btn-ghost" (click)="cancelEditor()">Cancel</button>
+          <button type="submit" class="pp-btn pp-btn-primary" [disabled]="editorForm.invalid || isProcessing">
+            {{ isProcessing ? 'Saving...' : 'Save' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>

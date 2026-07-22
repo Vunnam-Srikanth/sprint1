@@ -1,0 +1,68 @@
+<main class="login-shell">
+  <div class="login-card">
+    <section class="brand-panel">
+      <img src="assets/paypilot.png" alt="PayPilot" class="brand-image" (error)="onImageError($event)">
+      <h1>PayPilot</h1>
+      <p>Enterprise-grade financial operations platform</p>
+    </section>
+
+    <section class="form-panel">
+      <header>
+        <h2>Secure Sign In</h2>
+        <p class="subtitle">Access your workspace with your company credentials.</p>
+      </header>
+
+      <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" novalidate>
+        <div class="form-group">
+          <label for="email">Email Address</label>
+          <input
+            id="email"
+            type="email"
+            formControlName="email"
+            placeholder="Enter email address"
+            autocomplete="email"
+            aria-required="true"
+            [attr.aria-invalid]="emailControl && emailControl.invalid && emailControl.touched"
+            [attr.aria-describedby]="emailControl && emailControl.invalid && emailControl.touched ? 'email-error' : null"
+          >
+          <small id="email-error" class="error" *ngIf="emailControl && emailControl.invalid && emailControl.touched" role="alert">
+            Enter a valid email address.
+          </small>
+        </div>
+
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input
+            id="password"
+            type="password"
+            formControlName="password"
+            placeholder="Enter password"
+            autocomplete="current-password"
+            aria-required="true"
+            [attr.aria-invalid]="passwordControl && passwordControl.invalid && passwordControl.touched"
+            [attr.aria-describedby]="passwordControl && passwordControl.invalid && passwordControl.touched ? 'password-error' : null"
+          >
+          <small id="password-error" class="error" *ngIf="passwordControl && passwordControl.invalid && passwordControl.touched" role="alert">
+            Password must be at least 6 characters.
+          </small>
+        </div>
+
+        <div class="recaptcha-box">
+          <div id="recaptcha-container" class="recaptcha-container" aria-label="reCAPTCHA verification"></div>
+          <small class="helper-text">Google reCAPTCHA protection</small>
+        </div>
+
+        <div class="alert error" *ngIf="errorMessage" role="alert" aria-live="assertive">{{ errorMessage }}</div>
+
+        <button type="submit" [disabled]="isSubmitting" [attr.aria-busy]="isSubmitting">
+          {{ isSubmitting ? 'Signing in...' : 'Sign In' }}
+        </button>
+
+        <div class="action-links">
+          <button type="button" class="link-btn" (click)="goToRegister()">Register</button>
+          <button type="button" class="link-btn" (click)="goToForgotPassword()">Forgot Password?</button>
+        </div>
+      </form>
+    </section>
+  </div>
+</main>

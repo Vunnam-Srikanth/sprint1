@@ -1,0 +1,103 @@
+<div class="filter-panel" [class.expanded]="isExpanded" role="search" aria-label="Filter bills">
+  <div class="filter-header">
+    <button
+      type="button"
+      class="filter-toggle"
+      (click)="toggleExpand()"
+      [attr.aria-expanded]="isExpanded"
+      aria-controls="filter-controls"
+    >
+      <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="filter-icon">
+        <path d="M3 4h18M3 12h12M3 20h6" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+      </svg>
+      <span class="filter-toggle-label">Filters</span>
+      <span class="filter-badge" *ngIf="hasActiveFilters" aria-label="Active filters applied">Active</span>
+    </button>
+
+    <button
+      type="button"
+      class="filter-reset"
+      (click)="resetFilters()"
+      *ngIf="hasActiveFilters"
+      aria-label="Clear all filters"
+    >
+      Clear All
+    </button>
+  </div>
+
+  <div
+    id="filter-controls"
+    class="filter-controls"
+    [class.hidden]="!isExpanded"
+    [attr.aria-hidden]="!isExpanded"
+  >
+    <div class="filter-grid">
+      <div class="filter-group">
+        <label for="filter-status">Status</label>
+        <select
+          id="filter-status"
+          formControlName="status"
+          aria-label="Filter by bill status"
+        >
+          <option
+            *ngFor="let opt of statusOptions; trackBy: trackByOptionValue"
+            [value]="opt.value"
+          >
+            {{ opt.label }}
+          </option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="filter-category">Category</label>
+        <select
+          id="filter-category"
+          formControlName="category"
+          aria-label="Filter by bill category"
+        >
+          <option
+            *ngFor="let opt of categoryOptions; trackBy: trackByOptionValue"
+            [value]="opt.value"
+          >
+            {{ opt.label }}
+          </option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="filter-date-from">Date From</label>
+        <input
+          id="filter-date-from"
+          type="date"
+          formControlName="dateFrom"
+          aria-label="Filter bills from this date"
+        />
+      </div>
+
+      <div class="filter-group">
+        <label for="filter-date-to">Date To</label>
+        <input
+          id="filter-date-to"
+          type="date"
+          formControlName="dateTo"
+          aria-label="Filter bills up to this date"
+        />
+      </div>
+
+      <div class="filter-group filter-group-full">
+        <label for="filter-search">Search</label>
+        <input
+          id="filter-search"
+          type="search"
+          formControlName="searchText"
+          placeholder="Search by bill name or payee..."
+          aria-label="Search bills by name or payee"
+        />
+      </div>
+    </div>
+
+    <div class="filter-summary" *ngIf="hasActiveFilters" aria-live="polite">
+      <span class="filter-summary-text">Filtering {{ bills.length }} bills</span>
+    </div>
+  </div>
+</div>
