@@ -1,0 +1,21 @@
+<form [formGroup]="form" (ngSubmit)="submit()" class="auth-form">
+  <h2>Login</h2>
+
+  <label>
+    Email
+    <input type="email" formControlName="email" placeholder="you@example.com" />
+  </label>
+
+  <label>
+    Password
+    <input type="password" formControlName="password" placeholder="••••••••" />
+  </label>
+
+  <div class="g-recaptcha" [attr.data-sitekey]="recaptcha.siteKey"></div>
+
+  <p class="error" *ngIf="error">{{ error }}</p>
+
+  <button type="submit" [disabled]="loading">
+    {{ loading ? 'Please wait…' : 'Login' }}
+  </button>
+</form>
